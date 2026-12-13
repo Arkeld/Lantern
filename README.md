@@ -16,9 +16,17 @@ No installer, browser or build tools needed. This beta is unsigned.
 
 [Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.6)
 
+## Build from source (optional)
+
+1. [Download the source ZIP](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip) and extract it to a writable folder.
+2. Double-click **Build Lantern.cmd**. The script uses the Windows .NET Framework compiler, runs self-tests, and opens the gallery. No NuGet packages or downloads are required.
+3. Launch **Lantern.exe** directly on subsequent runs. Optionally run **Create Native Shortcut.cmd**.
+
+Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The self-tests write `Test-results.txt`.
+
 ## How to search
 
-Open a folder, press **Ctrl+F**, and type `"cat" "girl" "Cadillac"` to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
+Open a folder, press **Ctrl+F**, and type `"pine" "forest" "sunset"` to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
 
 ### Choose where Lantern looks
 
@@ -37,11 +45,11 @@ These rules work in all four modes. Spaces between terms mean **AND**. You donâ€
 
 | Type this | What matches |
 | --- | --- |
-| `cat` | Any text containing those letters, including `catgirl` and `cathedral`. |
-| `"cat"` | The whole word `cat`, including `Cat` or `cat,`. Longer words like `cats` and `cathedral` are excluded. |
-| `"cat" "girl"` | Both whole words in any order, as in *a girl holding a cat*. |
-| `"cat girl"` | The exact phrase *cat girl*, with the words together in that order. |
-| `"cat" girl` | The whole word *cat* plus any text containing *girl*, including *girls*. |
+| `pine` | Any text containing those letters, including `pinecone` and `alpine`. |
+| `"pine"` | The whole word `pine`, including `Pine` or `pine,`. Longer words like `pines` and `alpine` are excluded. |
+| `"pine" "forest"` | Both whole words in any order, as in *a forest of pine trees*. |
+| `"pine forest"` | The exact phrase *pine forest*, with the words together in that order. |
+| `"pine" forest` | The whole word *pine* plus any text containing *forest*, including *forests*. |
 
 ### Missing a result?
 
@@ -62,14 +70,6 @@ Click a tile to view the file. **Save workflow JSON** becomes available when Lan
 | Left / Right | Previous or next file in the viewer |
 | Space | Play or pause |
 | Esc | Close the viewer or clear search |
-
-## Build from source (optional)
-
-1. [Download the source ZIP](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip) and extract it to a writable folder.
-2. Double-click **Build Lantern.cmd**. The script uses the Windows .NET Framework compiler, runs self-tests, and opens the gallery. No NuGet packages or downloads are required.
-3. Launch **Lantern.exe** directly on subsequent runs. Optionally run **Create Native Shortcut.cmd**.
-
-Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The self-tests write `Test-results.txt`.
 
 ## Local storage and compatibility
 

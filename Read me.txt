@@ -1,0 +1,66 @@
+LANTERN   /   2.0 native preview 2
+
+The footer shows activity during folder checks and searches, with live counts
+as files are checked and indexed. Preview progress counts completed thumbnail
+requests for the current grid, including unavailable thumbnails. The viewer
+shows an activity bar while opening a file or reading its metadata.
+Windows 11 x64   •   C# and WPF   •   Local SQLite index
+
+Getting started
+
+1. Extract the entire folder to a writable location, separate from Lantern 1.x.
+2. Double-click Build Lantern.cmd. It uses the installed .NET Framework 4.x
+   compiler. There are no downloads or package installs. The first run builds
+   Lantern.exe, runs a temporary-file self-test and starts the gallery.
+3. For future sessions, open Lantern.exe directly. Optionally run Create Native
+   Shortcut.cmd to create a separate Lantern Native desktop shortcut.
+
+The source is included. This is a preview intended for testing on Windows.
+This archive contains a local build kit. No precompiled executable is included.
+The app requires the Windows .NET Framework and OS libraries at runtime.
+Build-log.txt contains compiler messages. Test-results.txt contains the
+Windows self-test result when it runs. If you rebuild, first close Lantern.exe.
+
+Browsing
+
+Use Open folder or paste an absolute path in the location bar and press Enter.
+Double-click a subfolder. The app remembers your most recently opened folder.
+Each view searches the current folder only. You may also pass a folder as
+the first argument to Lantern.exe. F5 rescans. Changes in the selected folder
+trigger a rescan after a short pause. Network drives can miss notifications.
+
+Ctrl+F focuses search. Use spaces to require multiple terms and double quotes
+for exact phrases. The search covers filenames and supported metadata. Choose
+Metadata or Filename to narrow it. The slider changes tile size.
+
+Click a tile to inspect the file. Drag a tile or a full image directly to
+ComfyUI for a standard Windows file drop. For best results run both apps with
+the same normal Windows privileges. Right-click for Show in folder, Copy path
+or Open in default app. Left and right change files. Escape closes the viewer.
+Click an image to switch between fit and original size. Space toggles playback.
+Save workflow JSON is enabled when Lantern recognizes a workflow containing
+a nodes array. Only load workflows from sources you trust.
+
+Local data and limits
+
+The app creates %LOCALAPPDATA%\LanternNative for the index and last location.
+The index contains searchable text including prompts in plain form. It starts
+fresh and does not read or modify the browser edition's cache. Close Lantern
+and delete that directory to reset its settings and index. Shell thumbnails
+may also be cached by Windows. The app has no HTTP listener or telemetry.
+The folder picker, Windows codecs and default apps use your system settings.
+
+The grid requests thumbnails for visible tiles, keeping up to 120 in memory.
+File records and search matches still use memory proportional to file count.
+Search can take time on large indexes. The first scan reads supported metadata.
+Reopening checks filenames, sizes and timestamps. If you replace an original
+while preserving both size and timestamp, reset the index to force a reread.
+
+PNG tEXt, zTXt and iTXt chunks are the main target. Other formats use best-effort
+extraction of text from common JPEG, WebP, MP4, MOV, FLAC, ID3, WAV, Ogg and
+Matroska metadata blocks. Large tags may be truncated or skipped at 2 MiB.
+Some files have only filename search. Embedded artwork, custom tags and
+double-encoded workflows may not parse. No sidecars or transcript search.
+The full viewer uses Windows imaging and media components. Codec support can
+differ from a browser. Animated images may show only one frame. Use Open
+externally for unsupported formats. Original images are decoded at full size.

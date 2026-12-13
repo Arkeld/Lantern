@@ -2,11 +2,11 @@
 
 # Lantern
 
-**2.0 Beta 3 · Windows 11 x64**
+**2.0 Beta 4 · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [⬇ Download Lantern 2.0 Beta 3 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.3/Lantern-Windows-x64.zip)
+## [⬇ Download Lantern 2.0 Beta 4 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.4/Lantern-Windows-x64.zip)
 
 1. Click the download link above.
 2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
@@ -14,7 +14,7 @@ Lantern is a local gallery for images, video, and audio. Search a folder by file
 
 No installer, browser or build tools needed. This beta is unsigned.
 
-[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.3)
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.4)
 
 ## Build from source (optional)
 
@@ -37,9 +37,11 @@ Open a folder or paste its path into the address bar. Lantern starts in **Prompt
 
 Spaces mean AND. Double quotes keep a phrase together, so `"red moon" flux` requires both the phrase and the term. Matching still uses substrings. For example, `cat` matches `catgirl` or `cathedral` in the prompt itself. Search covers the current folder only.
 
+Open a file and select **Indexed prompt** in the **Details** panel to see the lowercase text used by **Prompts only**. Switch back to **File metadata** to compare it with the original.
+
 Lantern follows common ComfyUI positive conditioning and linked text inputs and reads Automatic1111 parameters before the negative prompt or settings. Workflow-only files, unusual custom nodes and missing metadata can produce incomplete results. Try **Metadata** if you need to search the raw workflow.
 
-**Upgrading from Beta 1?** Allow the initial scan of each folder to finish. Lantern builds prompt entries from the saved metadata for unchanged files. Keep your existing index.
+**Upgrading to Beta 4?** Allow the initial scan of each folder to finish. Lantern refreshes prompt entries from the saved metadata for unchanged files. Keep your existing index.
 
 Click a tile to view the file. **Save workflow JSON** becomes available when Lantern recognizes an embedded workflow with a nodes array. Only load workflows you trust. Right-click a tile to locate the original in Explorer.
 

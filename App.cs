@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.6")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.7")]
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
@@ -42,6 +42,7 @@ sealed class Lantern:Window {
  TextBox location=Field(""),query=Field("");
  ComboBox kind=Options("All media","Images","Video","Audio"),scope=Options("All fields","Metadata","Filename","Prompts only"),order=Options("Name A–Z","Name Z–A","Newest first","Oldest first");
  TextBlock status=Label("Choose a folder to begin",Soft,13),count=Label("0 files",Gold,14);
+ TextBlock currentFolder=Label("No folder open",Gold,15);
  ListBox dirs=new ListBox{Background=PanelColor,Foreground=Brushes.White,BorderThickness=new Thickness(0)};
  Canvas grid=new Canvas{Background=Ink,ClipToBounds=true};
  ScrollBar scroll=new ScrollBar{Orientation=Orientation.Vertical,Minimum=0,SmallChange=1,Width=16};
@@ -91,7 +92,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta 6";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 7";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -111,6 +112,9 @@ sealed class Lantern:Window {
   Add(bottom,count,Dock.Left);Add(bottom,tips,Dock.Right);
   Add(bottom,activity,Dock.Right);Add(bottom,activityText,Dock.Right);UpdateActivity();Add(bottom,status,Dock.Left);
   var side=Add(shell,new DockPanel{Width=195,Background=PanelColor,Margin=new Thickness(0,6,6,6)},Dock.Left);
+  Add(side,Label("CURRENT FOLDER",Soft,12),Dock.Top);
+  currentFolder.FontWeight=FontWeights.SemiBold;currentFolder.TextWrapping=TextWrapping.Wrap;currentFolder.MaxHeight=62;
+  Add(side,currentFolder,Dock.Top);
   Add(side,Label("SUBFOLDERS",Soft,12),Dock.Top);Add(side,dirs,Dock.Left);
   dirs.MouseDoubleClick+=delegate{if(dirs.SelectedItem!=null)Open(Path.Combine(folder,(string)dirs.SelectedItem));};
   dirs.KeyDown+=delegate(object o,KeyEventArgs e){if(e.Key==Key.Enter&&dirs.SelectedItem!=null)Open(Path.Combine(folder,(string)dirs.SelectedItem));};
@@ -144,6 +148,7 @@ sealed class Lantern:Window {
    if(dir.FullName.TrimEnd(Path.DirectorySeparatorChar).Equals(Home,StringComparison.OrdinalIgnoreCase)){status.Text="Choose a media folder outside the index directory.";return;}
    if(watch!=null){watch.Dispose();watch=null;}
    refresh.Stop();again=false;folder=dir.FullName;location.Text=folder;
+   currentFolder.Text=dir.Parent==null?folder:dir.Name;currentFolder.ToolTip=folder;
    try{File.WriteAllText(Last,folder);}catch(IOException){}
    if(searching!=null)searching.Cancel();
    results.Clear();scroll.Value=0;dirs.ItemsSource=null;Render();Find();Scan();

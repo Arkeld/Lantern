@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta 6
+LANTERN   /   2.0 Beta 7
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -34,12 +34,12 @@ Wait for Ready before judging results. No manual index reset is needed.
 Browsing
 
 Use Open folder or paste an absolute path in the location bar and press Enter.
-Double-click a subfolder. The app remembers your most recently opened folder.
+The left pane shows the current folder above its subfolders. Double-click a subfolder to open it. The app remembers your most recently opened folder.
 Each view searches the current folder only. You may also pass a folder as
 the first argument to Lantern.exe. F5 rescans. Changes in the selected folder
 trigger a rescan after a short pause. Network drives can miss notifications.
 
-Ctrl+F focuses search. Use spaces to require multiple terms and double quotes
+Type in the search bar. Use spaces to require multiple terms and double quotes
 for whole words or phrases. "cat" excludes cathedral and catgirl. Unquoted cat matches both. The search covers filenames and supported metadata. Choose
 Metadata or Filename to narrow it. The slider changes tile size.
 

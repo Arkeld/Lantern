@@ -37,6 +37,11 @@ static class Checks {
     if(matches.Count!=1||matches[0].Name!="real.png")throw new Exception("Technical or negative prompt match.");
     if(db.Find(prompts,"cat \"blue sky\"",1,3,2,CancellationToken.None).Count!=1)throw new Exception("Phrase search failed.");
     if(db.Find(prompts,"dog",1,3,0,CancellationToken.None).Count!=1)throw new Exception("Linked text failed.");
+    if(db.Find(prompts,"\"CAT\" \"blue sky\"",0,3,0,CancellationToken.None).Count!=1||
+       db.Find(prompts,"\"ca\"",0,3,0,CancellationToken.None).Count!=0||
+       db.Find(prompts,"\"cat\"",0,2,0,CancellationToken.None).Count!=0||
+       db.Find(prompts,"\"real\" \"blue sky\"",0,0,0,CancellationToken.None).Count!=1)
+     throw new Exception("Quoted search scopes failed.");
     if(db.Find(prompts,"category",0,3,0,CancellationToken.None).Count!=0)throw new Exception("Filename leaked.");
    }
    if(PromptText.Extract("parameters\nblue sky\nNegative prompt: cat\nSteps: 30")!="blue sky")throw new Exception("Parameters failed.");
@@ -70,6 +75,14 @@ static class Checks {
     db.Init();
     var hit=db.Find(prompts,"dog",0,3,0,CancellationToken.None);
     if(hit.Count!=1||!db.IndexedPrompt(hit[0]).Contains("dog"))throw new Exception("Indexed prompt lookup failed.");
+   }
+   File.WriteAllBytes(Path.Combine(prompts,"church.png"),Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAHHRFWHRwYXJhbWV0ZXJzAGNhdGhlZHJhbCBjYXRnaXJsGFc93wAAAAtJREFUeJxjYEAGAAAOAAGpkXOxAAAAAElFTkSuQmCC"));
+   using(var db=new Database(Path.Combine(dir,"test.db"))){
+    db.Scan(prompts,CancellationToken.None,delegate(string value){});
+    if(db.Find(prompts,"cat",0,3,0,CancellationToken.None).Count!=2||
+       db.Find(prompts,"\"cat\"",0,3,0,CancellationToken.None).Count!=1||
+       db.Find(prompts,"\"cathedral catgirl\"",0,1,0,CancellationToken.None).Count!=1)
+     throw new Exception("Whole-word prompt search failed.");
    }
    File.WriteAllText(report,"Passed: prompt isolation, linked text, parameters, workflow fallback, PNG decoding, compressed metadata, workflow extraction, SQLite, search, Unicode, cache reuse, deletion detection and media type checks.");
    return 0;

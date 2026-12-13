@@ -129,20 +129,39 @@ sealed class Database:IDisposable {
  }
  public List<Entry> Find(string folder,string input,int type,int scope,int order,CancellationToken cancel){
   var args=new List<object>{folder};
+  var exact=new List<Regex>();
   string sql="select name,stamp,bytes,kind from files where folder=?";
   if(scope==3&&!String.IsNullOrWhiteSpace(input))sql="select name,stamp,bytes,kind from prompts join files using(folder,name,stamp,bytes) where folder=?";
   if(type!=0){sql+=" and kind=?";args.Add(type);}
   foreach(Match m in Regex.Matches(input.ToLowerInvariant(),"\"([^\"]+)\"|[^\\s\"]+")){
    string t=m.Value.Trim('"');if(t.Length==0)continue;
+   if(m.Groups[1].Success){
+    const string word=@"[\p{L}\p{M}\p{N}]";
+    exact.Add(new Regex((Regex.IsMatch(t,"^"+word)?"(?<!"+word+")":"")+Regex.Escape(t)+(Regex.IsMatch(t,word+"$")?"(?!"+word+")":"")));
+   }
    if(args.Count>120)throw new Exception("Please use fewer search terms.");
    if(scope==0){sql+=" and (instr(lowername,?)>0 or instr(tags,?)>0)";args.Add(t);}
    else if(scope==3)sql+=" and instr(body,?)>0";
    else sql+=scope==1?" and instr(tags,?)>0":" and instr(lowername,?)>0";
    args.Add(t);
   }
+  // SQLite filters substrings first. Only load candidate text for quoted terms.
+  if(exact.Count>0)sql=sql.Replace("bytes,kind from","bytes,kind,"+new[]{"lowername,tags","tags","lowername","body"}[scope]+" from");
   sql+=" order by "+new[]{"lowername","lowername desc","stamp desc","stamp"}[order];
   var list=new List<Entry>();IntPtr s=Query(sql,args.ToArray());
-  while(Row(s)){cancel.ThrowIfCancellationRequested();list.Add(new Entry(folder,Text(s,0),sqlite3_column_int64(s,1),sqlite3_column_int64(s,2),(int)sqlite3_column_int64(s,3)));}
+  while(Row(s)){
+   cancel.ThrowIfCancellationRequested();
+   if(exact.Count>0){
+    string first=Text(s,4),second=null;
+    bool match=true;
+    foreach(var term in exact){
+     if(term.IsMatch(first))continue;
+     if(scope==0&&term.IsMatch(second??(second=Text(s,5))))continue;
+     match=false;break;
+    }
+    if(!match)continue;
+   }
+   list.Add(new Entry(folder,Text(s,0),sqlite3_column_int64(s,1),sqlite3_column_int64(s,2),(int)sqlite3_column_int64(s,3)));}
   return list;
  }
  public void Dispose(){foreach(IntPtr s in statements.Values)sqlite3_finalize(s);sqlite3_close(db);}

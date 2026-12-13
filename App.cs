@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.5")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.6")]
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
@@ -91,7 +91,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta 5";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 6";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -106,7 +106,7 @@ sealed class Lantern:Window {
   Add(bar,kind,Dock.Right);Add(bar,scope,Dock.Right);Add(bar,query,Dock.Left);
   scope.SelectedItem="Prompts only";
   scope.ToolTip="Prompts only searches recognized positive prompt text. Use Metadata for the full workflow.";
-  query.ToolTip="All words must match. Use double quotes for phrases. Ctrl+F";
+  query.ToolTip="All words must match. Use double quotes for whole words or phrases. Ctrl+F";
   var bottom=Add(shell,new DockPanel{Background=PanelColor},Dock.Bottom);
   Add(bottom,count,Dock.Left);Add(bottom,tips,Dock.Right);
   Add(bottom,activity,Dock.Right);Add(bottom,activityText,Dock.Right);UpdateActivity();Add(bottom,status,Dock.Left);

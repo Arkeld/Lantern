@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.7")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.8")]
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
@@ -92,7 +92,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta 7";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 8";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -276,7 +276,7 @@ sealed class Lantern:Window {
   TextBox meta=Field("");TextBlock stats=Label("",Soft,13);
   Button save,prev,next;DockPanel side;Grid stage=new Grid{Background=Brushes.Black};
   MediaElement media;Slider seek=new Slider{Minimum=0,Maximum=1,Margin=Pad,VerticalAlignment=VerticalAlignment.Center};
-  DockPanel playback;DispatcherTimer clock;bool playing,ticking;
+  DockPanel playback;DispatcherTimer clock,prime;bool playing,ticking;
   TextBlock time=Label("0:00",Soft,12);
   ProgressBar loading=MakeBar();
   bool opening,reading;
@@ -318,8 +318,34 @@ sealed class Lantern:Window {
    ShowItem(index);
   }
   static string Fmt(TimeSpan t){return ((int)t.TotalMinutes)+":"+t.Seconds.ToString("00");}
-  void Toggle(){if(media==null)return;if(playing)media.Pause();else media.Play();playing=!playing;}
-  void Stop(){clock.Stop();if(media!=null){media.Close();media=null;}playing=false;stage.Children.Clear();}
+  void Toggle(){
+   if(media==null)return;
+   playing=!playing;
+   if(opening)return; // Remember Play or Pause while the video is warming up.
+   if(playing)media.Play();else media.Pause();
+  }
+  void StopPrime(){if(prime!=null){prime.Stop();prime=null;}}
+  void Stop(){
+   StopPrime();clock.Stop();var old=media;media=null;playing=false;
+   if(old!=null)old.Close();
+   stage.Children.Clear();
+  }
+  void Ready(MediaElement p){
+   if(media!=p||!opening)return;
+   StopPrime();
+   p.Pause();
+   if(p.IsMuted)p.Position=TimeSpan.Zero;
+   // Let WPF commit the paused frame before honoring a queued Play.
+   Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(delegate{
+    if(media!=p||!opening)return;
+    p.IsMuted=false;opening=false;ViewerActivity();
+    if(p.NaturalDuration.HasTimeSpan){
+     seek.Maximum=p.NaturalDuration.TimeSpan.TotalSeconds;
+     seek.IsEnabled=seek.Maximum>0;clock.Start();
+    }
+    if(playing)p.Play();
+   }));
+  }
   void ShowItem(int index){
    if(index<0||index>=items.Count)return;
    int key=++version;Stop();pos=index;var file=items[pos];
@@ -340,14 +366,39 @@ sealed class Lantern:Window {
      catch(Exception){Dispatcher.BeginInvoke(new Action(delegate{if(version==key){opening=false;ViewerActivity();stage.Children.Add(Label("Preview unavailable. Use Open externally.",Gold,16));}}));}
     });
    }else{
-    seek.Value=0;seek.Maximum=1;time.Text="0:00";
-    var p=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Volume=.8};
-    media=p;stage.Children.Add(p);
-    if(file.Kind==3){var song=Label("♫    "+file.Name,Gold,22);song.HorizontalAlignment=HorizontalAlignment.Center;stage.Children.Add(song);}
-    p.MediaOpened+=delegate{if(key!=version)return;opening=false;ViewerActivity();if(p.NaturalDuration.HasTimeSpan){seek.Maximum=p.NaturalDuration.TimeSpan.TotalSeconds;clock.Start();}};
-    p.MediaEnded+=delegate{if(key==version){p.Pause();p.Position=TimeSpan.Zero;playing=false;}};
-    p.MediaFailed+=delegate{if(key==version){opening=false;ViewerActivity();Stop();stage.Children.Add(Label("Playback unavailable. Use Open externally.",Gold,16));}};
-    p.Source=new Uri(file.Path,UriKind.Absolute);p.Pause();
+    seek.IsEnabled=false;seek.Value=0;seek.Maximum=1;time.Text="0:00";
+    bool video=file.Kind==2;
+    var p=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,
+     Stretch=Stretch.Uniform,Volume=.8,IsMuted=video,ScrubbingEnabled=video};
+    media=p;
+    p.MediaOpened+=delegate{
+     if(media!=p||!opening)return;
+     if(!video){Ready(p);return;}
+     // Run the decoder briefly, muted. Bound the wait for stalled position reports.
+     var elapsed=Stopwatch.StartNew();
+     prime=Timer(40,delegate{
+      if(media!=p||!opening||prime==null)return;
+      if(p.Position.TotalMilliseconds>=80||elapsed.ElapsedMilliseconds>=750)Ready(p);
+      else prime.Start();
+     });
+     prime.Start();
+    };
+    p.MediaEnded+=delegate{
+     if(media!=p)return;
+     if(opening){if(prime!=null)Ready(p);return;}
+     p.Pause();p.Position=TimeSpan.Zero;playing=false;
+    };
+    p.MediaFailed+=delegate{if(media==p){opening=false;ViewerActivity();Stop();stage.Children.Add(Label("Playback unavailable. Use Open externally.",Gold,16));}};
+    RoutedEventHandler loaded=null;
+    loaded=delegate{
+     p.Loaded-=loaded;
+     if(media!=p)return;
+     p.Source=new Uri(file.Path,UriKind.Absolute);
+     if(video)p.Play();else p.Pause();
+    };
+    p.Loaded+=loaded;
+    stage.Children.Add(p);
+    if(!video){var song=Label("♫    "+file.Name,Gold,22);song.HorizontalAlignment=HorizontalAlignment.Center;stage.Children.Add(song);}
    }
    Task.Run(delegate{
     string text,wf=null,indexed=null;

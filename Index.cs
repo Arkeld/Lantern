@@ -61,8 +61,21 @@ sealed class Database:IDisposable {
   Exec("pragma journal_mode=WAL");Exec("pragma synchronous=NORMAL");
   Exec("create table if not exists files(folder text,name text,stamp integer,bytes integer,kind integer,lowername text,tags text,primary key(folder,name)) without rowid");
   Exec("create table if not exists prompts(folder text,name text,stamp integer,bytes integer,body text,primary key(folder,name)) without rowid");
+  // Only derived prompts are invalidated when extraction changes.
+  Exec("begin immediate");
+  try{
+   IntPtr version=Query("pragma user_version");
+   int current=Row(version)?(int)sqlite3_column_int64(version,0):0;
+   sqlite3_reset(version);
+   if(current<2){Exec("delete from prompts");Exec("pragma user_version=2");}
+   Exec("commit");
+  }catch{Exec("rollback");throw;}
   Exec("create index if not exists byname on files(folder,lowername)");
   Exec("create index if not exists bytime on files(folder,stamp)");
+ }
+ public string IndexedPrompt(Entry item){
+  IntPtr s=Query("select body from prompts where folder=? and name=? and stamp=? and bytes=?",Path.GetDirectoryName(item.Path),item.Name,item.Stamp,item.Size);
+  try{return Row(s)?Text(s,0):null;}finally{sqlite3_reset(s);}
  }
  public void Scan(string folder,CancellationToken cancel,Action<string> progress){
   var pulse=System.Diagnostics.Stopwatch.StartNew();

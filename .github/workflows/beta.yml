@@ -1,4 +1,4 @@
-name: Build Lantern 2.0 Beta 3
+name: Build Lantern 2.0 Beta 4
 on:
   workflow_dispatch:
   push:
@@ -39,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v2.0.0-beta.3 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta 3" --notes "Lantern now starts in Prompts only mode. Use the dropdown to search all fields, metadata or filenames. Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."
+          gh release create v2.0.0-beta.4 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta 4" --notes "Improved linked prompt extraction and Krea2 workflow support. Select Indexed prompt in Details to inspect searchable text. Wait for Ready after upgrading. Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."

@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.3")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.4")]
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
@@ -91,7 +91,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta 3";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 4";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -257,6 +257,17 @@ sealed class Lantern:Window {
  }
  sealed class Viewer:Window{
   List<Entry> items;int pos,version;string workflow;
+  string rawText="",indexedText="";
+  ComboBox inspect=Options("File metadata","Indexed prompt");
+  Button copy;
+  void DisplayText(){
+   bool prompt=inspect.SelectedIndex==1;
+   string value=prompt?indexedText:rawText;
+   meta.Text=reading?"Reading…":value==null?"Not indexed yet. Wait for Ready, then reopen this file.":value.Length>0?value:prompt?"No positive prompt recognized. Check File metadata for the original workflow.":"No supported tags found.";
+   meta.Select(0,0);meta.ScrollToVerticalOffset(0);
+   copy.Content=prompt?"Copy indexed prompt":"Copy metadata";
+   copy.IsEnabled=!reading&&!String.IsNullOrEmpty(value);
+  }
   TextBox meta=Field("");TextBlock stats=Label("",Soft,13);
   Button save,prev,next;DockPanel side;Grid stage=new Grid{Background=Brushes.Black};
   MediaElement media;Slider seek=new Slider{Minimum=0,Maximum=1,Margin=Pad,VerticalAlignment=VerticalAlignment.Center};
@@ -280,9 +291,10 @@ sealed class Lantern:Window {
    Add(bar,Btn("Details",delegate{side.Visibility=side.IsVisible?Visibility.Collapsed:Visibility.Visible;}),Dock.Left);
    Add(bar,Btn("Close",Close,true),Dock.Right);loading.Width=84;Add(bar,loading,Dock.Right);Add(bar,stats,Dock.Left);
    side=Add(shell,new DockPanel{Width=Math.Min(470,Width*.34),Background=PanelColor,Margin=new Thickness(7,6,0,0)},Dock.Right);
-   Add(side,Label("FILE METADATA",Gold,13),Dock.Top);
+   Add(side,inspect,Dock.Top);
    save=Add(side,Btn("Save workflow JSON",Save),Dock.Bottom);
-   Add(side,Btn("Copy metadata",delegate{Clipboard.SetText(meta.Text);}),Dock.Bottom);
+   copy=Add(side,Btn("Copy metadata",delegate{Clipboard.SetText(meta.Text);}),Dock.Bottom);
+   inspect.SelectionChanged+=delegate{DisplayText();};
    meta.IsReadOnly=true;meta.TextWrapping=TextWrapping.Wrap;meta.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;meta.VerticalContentAlignment=VerticalAlignment.Top;
    meta.FontFamily=new FontFamily("Consolas");meta.FontSize=13;side.Children.Add(meta);
    playback=Add(shell,new DockPanel(),Dock.Bottom);
@@ -309,7 +321,7 @@ sealed class Lantern:Window {
    prev.IsEnabled=pos>0;next.IsEnabled=pos+1<items.Count;
    Title=file.Name+"   ·   "+(pos+1)+" / "+items.Count+"   —   Lantern";
    stats.Text=(file.Size/1048576.0).ToString("0.00")+" MB";workflow=null;save.IsEnabled=false;
-   opening=reading=true;ViewerActivity();meta.Text="Reading…";playback.Visibility=file.Kind==1?Visibility.Collapsed:Visibility.Visible;
+   opening=reading=true;ViewerActivity();DisplayText();playback.Visibility=file.Kind==1?Visibility.Collapsed:Visibility.Visible;
    if(file.Kind==1){
     var pic=new Image{Stretch=Stretch.Uniform,Cursor=Cursors.Hand};
     var host=new ScrollViewer{Content=pic,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
@@ -333,9 +345,10 @@ sealed class Lantern:Window {
     p.Source=new Uri(file.Path,UriKind.Absolute);p.Pause();
    }
    Task.Run(delegate{
-    string text,wf=null;
+    string text,wf=null,indexed=null;
+    try{using(var db=new Database(DbPath))indexed=db.IndexedPrompt(file);}catch(IOException){}
     try{text=Metadata.Read(file.Path);wf=Metadata.Workflow(text);}catch(Exception e){text=e.Message;}
-    Dispatcher.BeginInvoke(new Action(delegate{if(version!=key)return;reading=false;ViewerActivity();meta.Text=String.IsNullOrWhiteSpace(text)?"No supported tags found.":text;workflow=wf;save.IsEnabled=wf!=null;}));
+    Dispatcher.BeginInvoke(new Action(delegate{if(version!=key)return;reading=false;ViewerActivity();rawText=text;indexedText=indexed;DisplayText();workflow=wf;save.IsEnabled=wf!=null;}));
    });
   }
   void Save(){

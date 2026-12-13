@@ -42,6 +42,27 @@ static class Checks {
    if(PromptText.Extract("parameters\nblue sky\nNegative prompt: cat\nSteps: 30")!="blue sky")throw new Exception("Parameters failed.");
    if(PromptText.Extract(@"workflow
 {""nodes"":[{""id"":1,""type"":""CLIPTextEncode"",""widgets_values"":[""moon""]}]}")!="moon")throw new Exception("Workflow fallback failed.");
+   string edit=@"prompt
+{""1"": {""class_type"": ""KSampler"", ""inputs"": {""positive"": [""2"", 0], ""negative"": [""3"", 0], ""seed"": 160123456789012}}, ""2"": {""class_type"": ""Krea2EditGroundedEncode"", ""inputs"": {""prompt"": ""The sign reads \""Silver Lake\""."", ""grounding_px"": 768, ""system_prompt"": ""ignore"", ""clip"": [""4"", 0], ""image"": [""5"", 0]}}, ""3"": {""class_type"": ""Krea2EditGroundedEncode"", ""inputs"": {""prompt"": ""noise"", ""grounding_px"": 768, ""system_prompt"": ""ignore"", ""clip"": [""4"", 0], ""image"": [""5"", 0]}}}";
+   string layout=@"workflow
+{""nodes"": [{""id"": 1, ""type"": ""KSampler"", ""inputs"": [{""name"": ""positive"", ""link"": 7}, {""name"": ""negative"", ""link"": 8}]}, {""id"": 2, ""type"": ""Krea2EditGroundedEncode"", ""inputs"": [{""name"": ""clip"", ""link"": 4}, {""name"": ""image"", ""link"": 5}], ""widgets_values"": [""The sign reads \""Silver Lake\""."", 768, ""ignore""]}, {""id"": 3, ""type"": ""Krea2EditGroundedEncode"", ""inputs"": [{""name"": ""clip"", ""link"": 4}, {""name"": ""image"", ""link"": 5}], ""widgets_values"": [""noise"", 768, ""ignore""]}], ""links"": [[7, 2, 0, 1, 1, ""CONDITIONING""], [8, 3, 0, 1, 2, ""CONDITIONING""]]}";
+   foreach(string input in new[]{edit,layout,edit+"\r\n\r\n"+layout})
+    if(PromptText.Extract(input.ToLowerInvariant())!="the sign reads \"silver lake\".")throw new Exception("Grounded edit prompt failed.");
+   string api=@"prompt
+{""1"":{""class_type"":""KSampler"",""inputs"":{""positive"":[""2"",0],""negative"":[""3"",0]}},""2"":{""class_type"":""CLIPTextEncode"",""inputs"":{""text"":[""4"",0]}},""3"":{""class_type"":""CLIPTextEncode"",""inputs"":{""text"":""unwanted""}},""4"":{""class_type"":""StringConcat"",""inputs"":{""text_c"":""horizon"",""string_2"":[""5"",0],""category"":""technical""}},""5"":{""class_type"":""String"",""inputs"":{""input_text"":""red car""}}}";
+   string visual=@"workflow
+{""nodes"":[{""id"":1,""type"":""KSampler"",""inputs"":[{""name"":""positive"",""link"":1},{""name"":""negative"",""link"":2}]},{""id"":2,""type"":""CLIPTextEncode"",""inputs"":[{""name"":""text"",""link"":3}],""widgets_values"":[""stale""]},{""id"":3,""type"":""CLIPTextEncode"",""widgets_values"":[""unwanted""]},{""id"":4,""type"":""PrimitiveStringMultiline"",""widgets_values"":[""midnight sedan""]},{""id"":5,""type"":""CLIPTextEncode"",""widgets_values"":[""unrelated""]}],""links"":[[1,2,0,1,1,""CONDITIONING""],[2,3,0,1,2,""CONDITIONING""],[3,4,0,2,0,""STRING""]]}";
+   string merged=PromptText.Extract(api+"\n\n"+visual);
+   foreach(string needed in new[]{"red car","horizon","midnight sedan"})
+    if(!merged.Contains(needed))throw new Exception("Missing linked prompt: "+needed);
+   foreach(string blocked in new[]{"stale","unwanted","unrelated","technical","category"})
+    if(merged.Contains(blocked))throw new Exception("Unexpected workflow match: "+blocked);
+   if(PromptText.Extract(visual)!="midnight sedan")throw new Exception("Workflow-only text link failed.");
+   using(var db=new Database(Path.Combine(dir,"test.db"))){
+    db.Init();
+    var hit=db.Find(prompts,"dog",0,3,0,CancellationToken.None);
+    if(hit.Count!=1||!db.IndexedPrompt(hit[0]).Contains("dog"))throw new Exception("Indexed prompt lookup failed.");
+   }
    File.WriteAllText(report,"Passed: prompt isolation, linked text, parameters, workflow fallback, PNG decoding, compressed metadata, workflow extraction, SQLite, search, Unicode, cache reuse, deletion detection and media type checks.");
    return 0;
   }catch(Exception ex){try{File.WriteAllText(report,ex.ToString());}catch{}if(Environment.GetEnvironmentVariable("CI")!="true")MessageBox.Show(ex.ToString(),"Lantern checks");return 1;}

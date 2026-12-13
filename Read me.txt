@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta 3
+LANTERN   /   2.0 Beta 4
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -27,6 +27,7 @@ Lantern starts in Prompts only mode to search positive generation text. Lantern
 follows common ComfyUI conditioning and text links and reads Automatic1111
 parameters up to the negative prompt or settings. Workflow-only files and
 custom nodes are best effort. Use Metadata for the entire workflow.
+In Details, select Indexed prompt to see the text used by Prompts only.
 The first scan after upgrading builds prompt entries from the cached metadata.
 Wait for Ready before judging results. No manual index reset is needed.
 
@@ -61,6 +62,7 @@ The folder picker, Windows codecs and default apps use your system settings.
 
 The grid requests thumbnails for visible tiles, keeping up to 120 in memory.
 File records and search matches still use memory proportional to file count.
+In Details, select Indexed prompt to see the text used by Prompts only.
 Search can take time on large indexes. The first scan reads supported metadata.
 Reopening checks filenames, sizes and timestamps. If you replace an original
 while preserving both size and timestamp, reset the index to force a reread.

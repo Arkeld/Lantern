@@ -1,0 +1,38 @@
+name: Build Lantern 2.0 Beta
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run Lantern checks
+        shell: cmd
+        run: call "Build Lantern.cmd" --ci
+      - name: Verify and package Windows download
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-Content Test-results.txt
+          if ((Get-Content Test-results.txt -Raw) -notmatch '^Passed:') { throw 'Tests did not pass' }
+          Compress-Archive -LiteralPath 'Lantern.exe','LICENSE' -DestinationPath Lantern-Windows-x64.zip
+          Expand-Archive Lantern-Windows-x64.zip -DestinationPath check
+          if ((Get-FileHash check/Lantern.exe).Hash -ne (Get-FileHash Lantern.exe).Hash) { throw 'Checksum mismatch' }
+          (Get-FileHash Lantern-Windows-x64.zip).Hash.ToLower() + '  Lantern-Windows-x64.zip' | Set-Content -Encoding ascii SHA256.txt
+          Get-Content SHA256.txt
+      - name: Publish beta download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create v2.0.0-beta.1 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta" --notes "Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."

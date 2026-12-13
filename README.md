@@ -16,39 +16,42 @@ No installer, browser or build tools needed. This beta is unsigned.
 
 [Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.6)
 
-## Build from source (optional)
+## How to search
 
-1. [Download the source ZIP](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip) and extract it to a writable folder.
-2. Double-click **Build Lantern.cmd**. The script uses the Windows .NET Framework compiler, runs self-tests, and opens the gallery. No NuGet packages or downloads are required.
-3. Launch **Lantern.exe** directly on subsequent runs. Optionally run **Create Native Shortcut.cmd**.
+Open a folder, press **Ctrl+F**, and type `"cat" "girl" "Cadillac"` to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
 
-Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The self-tests write `Test-results.txt`.
+### Choose where Lantern looks
 
-## Find a generation
+Use the dropdown that says **Prompts only** when Lantern opens. You can switch modes without retyping your search.
 
-Open a folder or paste its path into the address bar. Lantern starts in **Prompts only** mode. Press **Ctrl+F** and try `cat girl`. Both terms must occur in the recognized prompt text. A workflow key such as `category`, a filename, or a model name alone won’t qualify.
+| Mode | Where Lantern looks | When to use it |
+| --- | --- | --- |
+| **Prompts only** (default) | Recognized positive prompt text | Find a scene without matching filenames, model names or workflow keys like `category`. |
+| **All fields** | Filename and embedded metadata | Search both at once. One term can match the filename and another can match the prompt. |
+| **Metadata** | Embedded metadata, including the full saved workflow when available | Find a model, LoRA, negative prompt or custom node. |
+| **Filename** | The file’s name, including its extension | Find files by a naming prefix or sequence number. |
 
-| Scope | Searches |
+### Use double quotes for whole words and phrases
+
+These rules work in all four modes. Spaces between terms mean **AND**. You don’t need a plus sign.
+
+| Type this | What matches |
 | --- | --- |
-| Prompts only | Recognized positive generation text |
-| All fields | Filenames and full metadata, including technical workflow data |
-| Metadata | Full metadata only |
-| Filename | Filenames only |
+| `cat` | Any text containing those letters, including `catgirl` and `cathedral`. |
+| `"cat"` | The whole word `cat`, including `Cat` or `cat,`. Longer words like `cats` and `cathedral` are excluded. |
+| `"cat" "girl"` | Both whole words in any order, as in *a girl holding a cat*. |
+| `"cat girl"` | The exact phrase *cat girl*, with the words together in that order. |
+| `"cat" girl` | The whole word *cat* plus any text containing *girl*, including *girls*. |
 
-Search is case-insensitive and covers the current folder. Spaces between terms mean AND. Double quotes require whole words or phrases in every search mode.
+### Missing a result?
 
-| Search | Matches |
-| --- | --- |
-| `cat` | Partial matches including `cathedral` and `catgirl` |
-| `"cat"` | The word `cat`, including `Cat` and `cat,` |
-| `"cat" "girl"` | Both whole words anywhere, in either order |
-| `"cat girl"` | The exact phrase with a space between the words |
-
-Open a file and select **Indexed prompt** in the **Details** panel to see the lowercase text used by **Prompts only**. Switch back to **File metadata** to compare it with the original.
+Wait for **Ready**, then try **Metadata**. If the file appears, open it and choose **Details → Indexed prompt** to see exactly what **Prompts only** searched. Switch to **File metadata** to compare it with the original.
 
 Lantern follows the selected branch of ComfySwitchNode when the switch is a literal boolean or a linked PrimitiveBoolean. It follows common ComfyUI positive conditioning and linked text inputs and reads Automatic1111 parameters before the negative prompt or settings. Workflow-only files, unusual custom nodes and missing metadata can produce incomplete results. Try **Metadata** if you need to search the raw workflow.
 
 **Upgrading to Beta 6?** Quoted search works with your existing Beta 5 index. Wait for Ready when opening each folder. When upgrading from Beta 4, Lantern retries empty prompt entries from cached metadata and keeps successful entries. Keep your existing index.
+
+## Browsing and shortcuts
 
 Click a tile to view the file. **Save workflow JSON** becomes available when Lantern recognizes an embedded workflow with a nodes array. Only load workflows you trust. Right-click a tile to locate the original in Explorer.
 
@@ -59,6 +62,14 @@ Click a tile to view the file. **Save workflow JSON** becomes available when Lan
 | Left / Right | Previous or next file in the viewer |
 | Space | Play or pause |
 | Esc | Close the viewer or clear search |
+
+## Build from source (optional)
+
+1. [Download the source ZIP](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip) and extract it to a writable folder.
+2. Double-click **Build Lantern.cmd**. The script uses the Windows .NET Framework compiler, runs self-tests, and opens the gallery. No NuGet packages or downloads are required.
+3. Launch **Lantern.exe** directly on subsequent runs. Optionally run **Create Native Shortcut.cmd**.
+
+Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The self-tests write `Test-results.txt`.
 
 ## Local storage and compatibility
 

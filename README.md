@@ -2,11 +2,11 @@
 
 # Lantern
 
-**2.0 Beta · Windows 11 x64**
+**2.0 Beta 2 · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [⬇ Download Lantern 2.0 Beta for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.1/Lantern-Windows-x64.zip)
+## [⬇ Download Lantern 2.0 Beta 2 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.2/Lantern-Windows-x64.zip)
 
 1. Click the download link above.
 2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
@@ -14,7 +14,7 @@ Lantern is a local gallery for images, video, and audio. Search a folder by file
 
 No installer, browser or build tools needed. This beta is unsigned.
 
-[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.1)
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.2)
 
 ## Build from source (optional)
 
@@ -26,7 +26,20 @@ Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The 
 
 ## Find a generation
 
-Open a folder or paste its path into the address bar. Press **Ctrl+F** and try `"red moon" flux`. Both the phrase and the word must match. Use **Metadata** to exclude filenames or filter by media type. Search covers the current folder only.
+Open a folder or paste its path into the address bar. Press **Ctrl+F**, choose **Prompts only** from the **All fields** dropdown and try `cat girl`. Both terms must occur in the recognized prompt text. A workflow key such as `category`, a filename, or a model name alone won’t qualify.
+
+| Scope | Searches |
+| --- | --- |
+| Prompts only | Recognized positive generation text |
+| All fields | Filenames and full metadata, including technical workflow data |
+| Metadata | Full metadata only |
+| Filename | Filenames only |
+
+Spaces mean AND. Double quotes keep a phrase together, so `"red moon" flux` requires both the phrase and the term. Matching still uses substrings. For example, `cat` matches `catgirl` or `cathedral` in the prompt itself. Search covers the current folder only.
+
+Lantern follows common ComfyUI positive conditioning and linked text inputs and reads Automatic1111 parameters before the negative prompt or settings. Workflow-only files, unusual custom nodes and missing metadata can produce incomplete results. Try **Metadata** if you need to search the raw workflow.
+
+**Upgrading from Beta 1?** Allow the initial scan of each folder to finish. Lantern builds prompt entries from the saved metadata for unchanged files. Keep your existing index.
 
 Click a tile to view the file. **Save workflow JSON** becomes available when Lantern recognizes an embedded workflow with a nodes array. Only load workflows you trust. Right-click a tile to locate the original in Explorer.
 

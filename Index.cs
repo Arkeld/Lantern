@@ -68,6 +68,8 @@ sealed class Database:IDisposable {
    int current=Row(version)?(int)sqlite3_column_int64(version,0):0;
    sqlite3_reset(version);
    if(current<2){Exec("delete from prompts");Exec("pragma user_version=2");}
+   // Retry empty results once using cached metadata. Preserve successful extractions.
+   if(current<3){if(current>=2)Exec("delete from prompts where body=''");Exec("pragma user_version=3");}
    Exec("commit");
   }catch{Exec("rollback");throw;}
   Exec("create index if not exists byname on files(folder,lowername)");

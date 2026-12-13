@@ -203,6 +203,18 @@ static class PromptText {
    var node=Get(nodes,id) as Dictionary<string,object>;
    var fields=Get(node,"inputs") as Dictionary<string,object>;
    if(fields==null)return;
+   if(Lower(Get(node,"class_type"))=="comfyswitchnode"){
+    object flag=Get(fields,"switch");
+    var control=flag as object[];
+    if(control!=null&&control.Length==2){
+     var source=Get(nodes,Convert.ToString(control[0])) as Dictionary<string,object>;
+     if(Lower(Get(source,"class_type"))=="primitiveboolean")
+      flag=Get(Get(source,"inputs") as Dictionary<string,object>,"value");
+    }
+    // Never mix inactive text into the positive prompt.
+    if(flag is bool)Follow(Get(fields,(bool)flag?"on_true":"on_false"),depth+1);
+    return;
+   }
    foreach(var pair in fields){
     string k=Key(pair.Key);
     if(k.Contains("negative"))continue;
@@ -253,11 +265,12 @@ static class PromptText {
      string k=Lower(Get(field,"name"));
      object[] link;
      if(Get(field,"link")!=null&&sources.TryGetValue(Convert.ToString(Get(field,"link")),out link))fields[k]=link;
-     else if(Get(field,"widget")!=null&&widgets!=null&&slot<widgets.Length&&TextKey(k))fields[k]=widgets[slot];
+     else if(Get(field,"widget")!=null&&widgets!=null&&slot<widgets.Length&&(TextKey(k)||k=="switch"))fields[k]=widgets[slot];
      if(Get(field,"widget")!=null)slot++;
     }
-    var byName=Get(node,"widgets_values") as Dictionary<string,object>;
-    if(byName!=null)foreach(var pair in byName)if(TextKey(pair.Key)&&!fields.ContainsKey(pair.Key))fields[pair.Key]=pair.Value;
+    var byName=Get(node,"widgets_values_named") as Dictionary<string,object> ?? Get(node,"widgets_values") as Dictionary<string,object>;
+    if(byName!=null)foreach(var pair in byName)if((TextKey(pair.Key)||pair.Key=="switch")&&!fields.ContainsKey(pair.Key))fields[pair.Key]=pair.Value;
+    if(type=="primitiveboolean"&&widgets!=null&&widgets.Length>0&&!fields.ContainsKey("value"))fields["value"]=widgets[0];
     bool provider=type.Contains("primitive")||type.Contains("multiline")||type.Contains("string")||type.Contains("text")||type.Contains("prompt");
     if(widgets!=null&&slot==0&&(Encoder(type)||provider)){
      bool connected=false;
@@ -306,6 +319,27 @@ static class PromptText {
   if(embedded!=null){result.Api(embedded);return;}
   result.Add(Get(obj,"prompt") as string);result.Api(obj);
  }
+ // A malformed or oversized sibling can prevent deserializing a whole graph.
+ // Recover complete ComfyUI node objects individually, keeping graph links.
+ static readonly Regex NodeStart=new Regex(@"(?<!\\)""([0-9:]+)""\s*:\s*\{\s*""(?:inputs|class_type)""\s*:");
+ static void Recover(string tags,Graph result){
+  if(tags.IndexOf("\"inputs\"",StringComparison.Ordinal)<0)return;
+  var nodes=new Dictionary<string,object>();
+  int pos=0;
+  while(pos<tags.Length){
+   Match m=NodeStart.Match(tags,pos);
+   if(!m.Success)break;
+   int start=tags.IndexOf('{',m.Index),end=End(tags,start);
+   if(end<0)break;
+   var node=Json(tags.Substring(start,end-start));
+   if(node!=null&&node.ContainsKey("class_type")&&node.ContainsKey("inputs"))nodes[m.Groups[1].Value]=node;
+   pos=end;
+  }
+  if(nodes.Count==0)return;
+  var recovered=new Graph();
+  recovered.Api(nodes);
+  if(recovered.rooted)foreach(string part in recovered.parts)result.Add(part);
+ }
  public static string Extract(string tags){
   if(String.IsNullOrEmpty(tags))return "";
   var prompt=new Graph();var workflow=new Graph();
@@ -336,6 +370,7 @@ static class PromptText {
    pos=stop;
   }
   if(prompt.parts.Count==0||workflow.rooted)foreach(string part in workflow.parts)prompt.Add(part);
+  if(prompt.parts.Count==0)Recover(tags,prompt);
   return String.Join("\n",prompt.parts).ToLowerInvariant();
  }
 }

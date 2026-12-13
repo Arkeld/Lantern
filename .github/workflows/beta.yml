@@ -1,4 +1,4 @@
-name: Build Lantern 2.0 Beta 10
+name: Build Lantern 2.1
 on:
   workflow_dispatch:
   push:
@@ -34,9 +34,13 @@ jobs:
           if ((Get-FileHash check/Lantern.exe).Hash -ne (Get-FileHash Lantern.exe).Hash) { throw 'Checksum mismatch' }
           (Get-FileHash Lantern-Windows-x64.zip).Hash.ToLower() + '  Lantern-Windows-x64.zip' | Set-Content -Encoding ascii SHA256.txt
           Get-Content SHA256.txt
-      - name: Publish beta download
+      - name: Publish and verify Windows release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v2.0.0-beta.10 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta 10" --notes "Audio and video share a volume slider. Lantern remembers your volume between sessions. In-app video playback is a work in progress. Use Open externally if playback fails. Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."
+          gh release create v2.1.0 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --latest --title "Lantern 2.1" --notes "Download Lantern-Windows-x64.zip for Windows 11 x64, select Extract All and open Lantern.exe. The executable is unsigned. Source archives are for developers. Existing users can keep their index. Double quotes match whole words or exact phrases. Unquoted text matches anywhere within a word. Changing filters or sort order can take time in large folders. In-app video playback may freeze or fail. Choose Open externally if needed."
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
+          gh release download v2.1.0 --pattern Lantern-Windows-x64.zip --dir published
+          if ($LASTEXITCODE -ne 0) { throw 'Release download failed' }
+          if ((Get-FileHash published/Lantern-Windows-x64.zip).Hash -ne (Get-FileHash Lantern-Windows-x64.zip).Hash) { throw 'Published ZIP differs from tested ZIP' }

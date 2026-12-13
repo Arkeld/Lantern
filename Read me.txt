@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta 10
+LANTERN   /   2.1
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -15,7 +15,6 @@ Getting started
 3. For future sessions, open Lantern.exe directly. Optionally run Create Native
    Shortcut.cmd to create a separate Lantern Native desktop shortcut.
 
-The source is included. This is a beta intended for testing on Windows.
 This archive contains a local build kit. No precompiled executable is included.
 The app requires the Windows .NET Framework and OS libraries at runtime.
 Build-log.txt contains compiler messages. Test-results.txt contains the
@@ -39,8 +38,12 @@ Each view searches the current folder only. You may also pass a folder as
 the first argument to Lantern.exe. F5 rescans. Changes in the selected folder
 trigger a rescan after a short pause. Network drives can miss notifications.
 
+In large folders, changing search mode, media type or sort order may take
+time even after indexing. Watch the activity indicator at the bottom.
+
 Type in the search bar. Use spaces to require multiple terms and double quotes
-for whole words or phrases. "cat" excludes cathedral and catgirl. Unquoted cat matches both. The search covers filenames and supported metadata. Choose
+for whole words or phrases. Unquoted pine matches text anywhere, including alpine and pinecone.
+"pine" matches only the whole word. The search covers filenames and supported metadata. Choose
 Metadata or Filename to narrow it. The slider changes tile size.
 
 Click a tile to inspect the file. Drag a tile or a full image directly to

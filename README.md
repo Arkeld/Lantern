@@ -2,19 +2,19 @@
 
 # Lantern
 
-**2.0 Beta 10 · Windows 11 x64**
+**2.1 · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [⬇ Download Lantern 2.0 Beta 10 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.10/Lantern-Windows-x64.zip)
+## [⬇ Download Lantern 2.1 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.1.0/Lantern-Windows-x64.zip)
 
 1. Click the download link above.
 2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
 3. Open the extracted folder and double-click **Lantern.exe**.
 
-No installer, browser or build tools needed. This beta is unsigned.
+No installer, browser or build tools needed. The Windows executable is unsigned.
 
-[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.10)
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.1.0)
 
 ## Build from source (optional)
 
@@ -39,7 +39,11 @@ Use the dropdown that says **Prompts only** when Lantern opens. You can switch m
 | **Metadata** | Embedded metadata, including the full saved workflow when available | Find a model, LoRA, negative prompt or custom node. |
 | **Filename** | The file’s name, including its extension | Find files by a naming prefix or sequence number. |
 
+**Large folders can take a moment to update.** Lantern refreshes the results when you change the search mode, media filter or sort order. For example, switching from **Prompts only** to **All fields**, **All media** to **Images**, or **Newest first** to **Oldest first** can take time even after indexing has finished. Watch the activity indicator at the bottom of the window.
+
 ### Use double quotes for whole words and phrases
+
+**Without quotes**, Lantern finds the typed text anywhere, even inside a longer word. **With double quotes**, Lantern matches a whole word or an exact phrase.
 
 These rules work in all four modes. Spaces between terms mean **AND**. You don’t need a plus sign.
 
@@ -57,17 +61,21 @@ Wait for **Ready**, then try **Metadata**. If the file appears, open it and choo
 
 Lantern follows the selected branch of ComfySwitchNode when the switch is a literal boolean or a linked PrimitiveBoolean. It follows common ComfyUI positive conditioning and linked text inputs and reads Automatic1111 parameters before the negative prompt or settings. Workflow-only files, unusual custom nodes and missing metadata can produce incomplete results. Try **Metadata** if you need to search the raw workflow.
 
-**Upgrading to Beta 10?** Keep your existing index. Wait for Ready when opening each folder. When upgrading from Beta 4, Lantern retries empty prompt entries from cached metadata and keeps successful entries.
+**Upgrading to 2.1?** Keep your existing index. Wait for Ready when opening each folder. When upgrading from Beta 4, Lantern retries empty prompt entries from cached metadata and keeps successful entries.
 
 ## Browsing and shortcuts
 
 The left pane shows the current folder above its subfolders. Hover over the current folder name to see its full path. Double-click a subfolder to open it.
+
+### Audio and video
 
 Use the **Volume** slider to adjust audio and video from 0% (muted) to 100%. Lantern starts at 80% and remembers your setting across files and sessions.
 
 **In-app video playback is a work in progress.** If the picture freezes, only the audio plays, or the video fails to open, choose **Open externally** to use your default player.
 
 Videos start muted while Lantern checks for changing frames, then rewind. If the opening is still or sampling is unavailable, Lantern waits about seven seconds after the file opens. Press Play or Space while loading to queue playback. Press again to cancel.
+
+### Viewer controls
 
 Click a tile to view the file. **Save workflow JSON** becomes available when Lantern recognizes an embedded workflow with a nodes array. Only load workflows you trust. Right-click a tile to locate the original in Explorer.
 

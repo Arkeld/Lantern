@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta 2
+LANTERN   /   2.0 Beta 3
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -23,7 +23,7 @@ Windows self-test result when it runs. If you rebuild, first close Lantern.exe.
 
 Prompts only
 
-Choose Prompts only to search recognized positive generation text. Lantern
+Lantern starts in Prompts only mode to search positive generation text. Lantern
 follows common ComfyUI conditioning and text links and reads Automatic1111
 parameters up to the negative prompt or settings. Workflow-only files and
 custom nodes are best effort. Use Metadata for the entire workflow.

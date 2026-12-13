@@ -6,9 +6,19 @@
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [Download Lantern 2.0 Beta for Windows (source ZIP)](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip)
+## [⬇ Download Lantern 2.0 Beta for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.1/Lantern-Windows-x64.zip)
 
-1. Click the download link above. Right-click the ZIP, select **Extract All**, then open the extracted folder.
+1. Click the download link above.
+2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
+3. Open the extracted folder and double-click **Lantern.exe**.
+
+No installer, browser or build tools needed. This beta is unsigned.
+
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.1)
+
+## Build from source (optional)
+
+1. [Download the source ZIP](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip) and extract it to a writable folder.
 2. Double-click **Build Lantern.cmd**. The script uses the Windows .NET Framework compiler, runs self-tests, and opens the gallery. No NuGet packages or downloads are required.
 3. Launch **Lantern.exe** directly on subsequent runs. Optionally run **Create Native Shortcut.cmd**.
 

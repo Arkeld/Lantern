@@ -87,11 +87,26 @@ Click a tile to view the file. **Save workflow JSON** becomes available when Lan
 | Space | Play or pause |
 | Esc | Close the viewer or clear search |
 
-## Local storage and compatibility
+## Where Lantern stores its data
 
-Lantern uses WPF and Windows SQLite. It remembers the last folder and stores a searchable copy of metadata, including prompts, in plain form under `%LOCALAPPDATA%\\LanternNative`. Close Lantern and delete that directory to reset the index and preferences. Windows manages its own thumbnail cache.
+Paste `%LOCALAPPDATA%\LanternNative\` into the File Explorer address bar and press **Enter** to open Lantern’s data folder for your Windows account.
 
-The app watches for folder changes and checks file sizes and timestamps to reuse cached entries. The progress indicators show scan activity, search activity, and thumbnail requests for the current view.
+| File | What it contains |
+| --- | --- |
+| `Library.db` | The SQLite search index, including folder paths, filenames, metadata and extracted prompts. The indexed text is stored unencrypted. |
+| `Folder.txt` | The last folder you opened. |
+| `Volume.txt` | Your saved playback volume, once you change it and close the viewer. |
+| `Library.db-wal` and `Library.db-shm` | SQLite working files that may appear alongside the database. Leave them with the database. |
+
+Windows manages its own thumbnail cache separately.
+
+### Reset the index and preferences
+
+Close Lantern, then delete the `LanternNative` folder at the path above. This removes the search index and resets the last folder and volume settings. **Your original media files are unaffected.** Lantern recreates its data folder on the next launch and rebuilds the index as you open each media folder.
+
+## Indexing and compatibility
+
+Lantern uses WPF and Windows SQLite. The app watches for folder changes and checks file sizes and timestamps to reuse cached entries. The progress indicators show scan activity, search activity, and thumbnail requests for the current view.
 
 PNG text chunks are the primary metadata format. Support for other containers is partial, and preview or playback depends on installed Windows codecs. See [the usage notes](Read%20me.txt) for format limits and troubleshooting.
 

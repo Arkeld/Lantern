@@ -2,11 +2,11 @@
 
 # Lantern
 
-**2.0 Beta 2 · Windows 11 x64**
+**2.0 Beta 3 · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [⬇ Download Lantern 2.0 Beta 2 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.2/Lantern-Windows-x64.zip)
+## [⬇ Download Lantern 2.0 Beta 3 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.3/Lantern-Windows-x64.zip)
 
 1. Click the download link above.
 2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
@@ -14,7 +14,7 @@ Lantern is a local gallery for images, video, and audio. Search a folder by file
 
 No installer, browser or build tools needed. This beta is unsigned.
 
-[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.2)
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.3)
 
 ## Build from source (optional)
 
@@ -26,7 +26,7 @@ Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The 
 
 ## Find a generation
 
-Open a folder or paste its path into the address bar. Press **Ctrl+F**, choose **Prompts only** from the **All fields** dropdown and try `cat girl`. Both terms must occur in the recognized prompt text. A workflow key such as `category`, a filename, or a model name alone won’t qualify.
+Open a folder or paste its path into the address bar. Lantern starts in **Prompts only** mode. Press **Ctrl+F** and try `cat girl`. Both terms must occur in the recognized prompt text. A workflow key such as `category`, a filename, or a model name alone won’t qualify.
 
 | Scope | Searches |
 | --- | --- |

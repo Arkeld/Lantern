@@ -1,4 +1,4 @@
-name: Build Lantern 2.0 Beta
+name: Build Lantern 2.0 Beta 2
 on:
   workflow_dispatch:
   push:
@@ -13,12 +13,16 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Compile and run Lantern checks
         shell: cmd
         run: call "Build Lantern.cmd" --ci
+      - name: Report self-test failure
+        if: failure()
+        shell: pwsh
+        run: if (Test-Path Test-results.txt) { Get-Content Test-results.txt }
       - name: Verify and package Windows download
         shell: pwsh
         run: |
@@ -35,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v2.0.0-beta.1 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta" --notes "Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."
+          gh release create v2.0.0-beta.2 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta 2" --notes "New: choose Prompts only to search recognized positive generation text without matching technical workflow fields. Allow the initial prompt scan to finish. Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."

@@ -60,6 +60,7 @@ sealed class Database:IDisposable {
  public void Init(){
   Exec("pragma journal_mode=WAL");Exec("pragma synchronous=NORMAL");
   Exec("create table if not exists files(folder text,name text,stamp integer,bytes integer,kind integer,lowername text,tags text,primary key(folder,name)) without rowid");
+  Exec("create table if not exists prompts(folder text,name text,stamp integer,bytes integer,body text,primary key(folder,name)) without rowid");
   Exec("create index if not exists byname on files(folder,lowername)");
   Exec("create index if not exists bytime on files(folder,stamp)");
  }
@@ -67,12 +68,12 @@ sealed class Database:IDisposable {
   var pulse=System.Diagnostics.Stopwatch.StartNew();
   progress("Reading saved index…");
   var old=new Dictionary<string,long[]>(StringComparer.Ordinal);
-  IntPtr s=Query("select name,stamp,bytes from files where folder=?",folder);
+  IntPtr s=Query("select f.name,f.stamp,f.bytes,p.name is not null from files f left join prompts p using(folder,name,stamp,bytes) where f.folder=?",folder);
   while(Row(s)){cancel.ThrowIfCancellationRequested();
    if(pulse.ElapsedMilliseconds>=150){progress("Reading index   ·   "+old.Count.ToString("N0")+" entries");pulse.Restart();}
-   old[Text(s,0)]=new long[]{sqlite3_column_int64(s,1),sqlite3_column_int64(s,2)};}
+   old[Text(s,0)]=new long[]{sqlite3_column_int64(s,1),sqlite3_column_int64(s,2),sqlite3_column_int64(s,3)};}
   progress("Checking folder…");pulse.Restart();
-  int seen=0,read=0,failed=0;bool write=false;
+  int seen=0,read=0,failed=0,built=0;bool write=false;
   foreach(FileInfo info in new DirectoryInfo(folder).EnumerateFiles()){
    cancel.ThrowIfCancellationRequested();
    int type=Entry.TypeOf(info.Name);if(type==0)continue;
@@ -80,34 +81,47 @@ sealed class Database:IDisposable {
    seen++;
    try{
     long stamp=info.LastWriteTimeUtc.Ticks,len=info.Length;
-    if(prior==null||prior[0]!=stamp||prior[1]!=len){
-     string tags=Metadata.Read(info.FullName).ToLowerInvariant();
+    bool changed=prior==null||prior[0]!=stamp||prior[1]!=len;
+    if(changed||prior[2]==0){
+     string tags;
+     if(changed)tags=Metadata.Read(info.FullName).ToLowerInvariant();
+     else{
+      IntPtr cached=Query("select tags from files where folder=? and name=?",folder,info.Name);
+      try{if(!Row(cached))continue;tags=Text(cached,0);}finally{sqlite3_reset(cached);}
+     }
+     string body=PromptText.Extract(tags);
      if(!write){Exec("begin immediate");write=true;}
-     Exec("insert or replace into files values(?,?,?,?,?,?,?)",folder,info.Name,stamp,len,type,info.Name.ToLowerInvariant(),tags);
-     read++;
-     if(read%64==0){Exec("commit");write=false;}
+     if(changed)Exec("insert or replace into files values(?,?,?,?,?,?,?)",folder,info.Name,stamp,len,type,info.Name.ToLowerInvariant(),tags);
+     Exec("insert or replace into prompts values(?,?,?,?,?)",folder,info.Name,stamp,len,body);
+     if(changed)read++;else built++;
+     if((read+built)%64==0){Exec("commit");write=false;}
     }
    }catch(UnauthorizedAccessException){failed++;}catch(IOException ex){if(ex.Message.StartsWith("Index:"))throw;failed++;}
    if(pulse.ElapsedMilliseconds>=150){
-    progress(seen.ToString("N0")+" checked   ·   "+(seen-read-failed).ToString("N0")+" reused   ·   "+read.ToString("N0")+" indexed");
+    progress((built>0?"Preparing prompts   ·   ":"")+seen.ToString("N0")+" checked   ·   "+(seen-read-failed).ToString("N0")+" reused   ·   "+read.ToString("N0")+" indexed");
     pulse.Restart();
    }
   }
   cancel.ThrowIfCancellationRequested();
   if(old.Count>0)progress("Removing "+old.Count.ToString("N0")+" missing entries from index…");
   if(!write)Exec("begin immediate");
-  foreach(string name in old.Keys)Exec("delete from files where folder=? and name=?",folder,name);
+  foreach(string name in old.Keys){
+   Exec("delete from files where folder=? and name=?",folder,name);
+   Exec("delete from prompts where folder=? and name=?",folder,name);
+  }
   Exec("commit");
   progress("Ready   ·   "+(seen-read-failed).ToString("N0")+" reused   ·   "+read.ToString("N0")+" indexed"+(failed>0?"   ·   "+failed+" unavailable":""));
  }
  public List<Entry> Find(string folder,string input,int type,int scope,int order,CancellationToken cancel){
   var args=new List<object>{folder};
   string sql="select name,stamp,bytes,kind from files where folder=?";
+  if(scope==3&&!String.IsNullOrWhiteSpace(input))sql="select name,stamp,bytes,kind from prompts join files using(folder,name,stamp,bytes) where folder=?";
   if(type!=0){sql+=" and kind=?";args.Add(type);}
   foreach(Match m in Regex.Matches(input.ToLowerInvariant(),"\"([^\"]+)\"|[^\\s\"]+")){
    string t=m.Value.Trim('"');if(t.Length==0)continue;
    if(args.Count>120)throw new Exception("Please use fewer search terms.");
    if(scope==0){sql+=" and (instr(lowername,?)>0 or instr(tags,?)>0)";args.Add(t);}
+   else if(scope==3)sql+=" and instr(body,?)>0";
    else sql+=scope==1?" and instr(tags,?)>0":" and instr(lowername,?)>0";
    args.Add(t);
   }

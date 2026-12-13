@@ -160,3 +160,149 @@ static class Metadata {
   return null;
  }
 }
+
+// Searchable prompt text is kept separate from the complete metadata.
+// A graph link is followed only through text and conditioning inputs.
+static class PromptText {
+ const int Limit=2097152;
+ static readonly Regex Header=new Regex(@"(?im)^(prompt|parameters|workflow)[ \t]*(?:[:=][ \t]*|\r?\n)");
+ static readonly Regex Stop=new Regex(@"(?im)^\s*(?:negative prompt:|steps:\s*\d|sampler:|cfg scale:|seed:\s*\d)");
+ static readonly Regex Keys=new Regex(@"^(text|text_[gl]|clip_[gl]|t5xxl|t5|prompt|positive|positive_prompt|positive_text|prompt_text|text_positive|caption|lyrics|tags|instruction|text[ _]?[0-9]+|text_[ab]|string[ _]?[ab0-9]?)$");
+ static readonly Regex Links=new Regex(@"^(conditioning|conditioning_[0-9]+|conditioning_to|conditioning_from|cond|guidance|input|value|string|source|positive_conditioning)$");
+ static object Get(Dictionary<string,object> d,string name){
+  object v;return d!=null&&d.TryGetValue(name,out v)?v:null;
+ }
+ static string Lower(object o){return (o as string??"").ToLowerInvariant();}
+ static bool Encoder(string type){return type.Contains("textencode")||type.Contains("text_encode")||type.Contains("encodeprompt");}
+ static bool Negative(Dictionary<string,object> node){
+  return Lower(Get(Get(node,"_meta") as Dictionary<string,object>,"title")??Get(node,"title")).Contains("negative");
+ }
+ sealed class Graph {
+  public Dictionary<string,object> nodes;
+  public HashSet<string> visited=new HashSet<string>();
+  public List<string> parts=new List<string>();
+  int total=0;
+  public void Add(object x){
+   string s=x as string;
+   if(String.IsNullOrWhiteSpace(s)||total>=Limit)return;
+   parts.Add(s.Trim());total+=s.Length;
+  }
+  public void Follow(object input,int depth){
+   object[] link=input as object[];
+   if(link==null){Add(input);return;}
+   if(link.Length!=2||depth>48)return;
+   string id=Convert.ToString(link[0]);
+   if(!visited.Add(id))return;
+   var node=Get(nodes,id) as Dictionary<string,object>;
+   var fields=Get(node,"inputs") as Dictionary<string,object>;
+   if(fields==null)return;
+   foreach(var pair in fields){
+    string k=pair.Key.ToLowerInvariant();
+    if(Keys.IsMatch(k)||k=="value"||k=="string"||k=="input"||(Links.IsMatch(k)&&pair.Value is object[]))Follow(pair.Value,depth+1);
+   }
+  }
+  public void Api(Dictionary<string,object> data){
+   nodes=data;
+   var fallback=new List<string>();bool positive=false;var excluded=new Graph{nodes=data};
+   foreach(var pair in data){
+    var node=pair.Value as Dictionary<string,object>;
+    var fields=Get(node,"inputs") as Dictionary<string,object>;
+    if(fields==null)continue;
+    string type=Lower(Get(node,"class_type"));
+    if(type=="basicguider"&&fields.ContainsKey("conditioning")){positive=true;Follow(fields["conditioning"],0);}
+    foreach(var field in fields){
+     string k=field.Key.ToLowerInvariant();
+     if(k=="negative"||k=="negative_conditioning"||k=="negative_prompt")excluded.Follow(field.Value,0);
+     if(k=="positive"||k=="positive_prompt"||k=="positive_conditioning"||k=="positive_text"||k=="text_positive"){
+      positive=true;Follow(field.Value,0);
+     }
+    }
+    if(!Negative(node)&&(Encoder(type)||fields.ContainsKey("prompt")||fields.ContainsKey("lyrics")))fallback.Add(pair.Key);
+   }
+   if(!positive)foreach(string id in fallback)if(!excluded.visited.Contains(id))Follow(new object[]{id,0},0);
+  }
+  public void Workflow(object[] list,object[] edges){
+   var negative=new HashSet<string>();
+   foreach(object o in list){
+    var node=o as Dictionary<string,object>;
+    var fields=Get(node,"inputs") as object[];if(fields==null)continue;
+    foreach(object f in fields){
+     var field=f as Dictionary<string,object>;
+     if(Lower(Get(field,"name")).StartsWith("negative"))negative.Add(Convert.ToString(Get(field,"link")));
+    }
+   }
+   var skip=new HashSet<string>();
+   if(edges!=null)foreach(object e in edges){
+    var edge=e as object[];
+    if(edge!=null&&edge.Length>=2&&negative.Contains(Convert.ToString(edge[0])))skip.Add(Convert.ToString(edge[1]));
+   }
+   foreach(object o in list){
+    var node=o as Dictionary<string,object>;
+    string type=Lower(Get(node,"type"));
+    if(!Encoder(type)||Negative(node)||skip.Contains(Convert.ToString(Get(node,"id"))))continue;
+    var widgets=Get(node,"widgets_values") as object[];
+    if(widgets!=null)foreach(object v in widgets)Add(v);
+   }
+  }
+ }
+ static int End(string s,int start){
+  bool quoted=false;int level=0;
+  for(int i=start;i<s.Length;i++){
+   char c=s[i];if(quoted&&c=='\\'){i++;continue;}
+   if(c=='"')quoted=!quoted;
+   if(quoted)continue;
+   if(c=='{')level++;
+   else if(c=='}'&&--level==0)return i+1;
+  }
+  return -1;
+ }
+ static Dictionary<string,object> Json(string s){
+  try{return new JavaScriptSerializer{MaxJsonLength=Limit,RecursionLimit=100}.DeserializeObject(s) as Dictionary<string,object>;}
+  catch(Exception){return null;}
+ }
+ static void Collect(object value,Graph result,bool workflow){
+  string str=value as string;
+  if(str!=null){
+   str=str.Trim();
+   if(str.StartsWith("{"))value=Json(str);
+   else{if(!workflow&&!str.StartsWith("["))result.Add(Stop.Split(str,2)[0]);return;}
+  }
+  var obj=value as Dictionary<string,object>;if(obj==null)return;
+  var nodes=Get(obj,"nodes") as object[];
+  if(nodes!=null){result.Workflow(nodes,Get(obj,"links") as object[]);return;}
+  if(workflow)return;
+  result.Add(Get(obj,"positive_prompt"));result.Add(Get(obj,"positive"));
+  result.Add(Get(obj,"prompt") as string);result.Api(obj);
+ }
+ public static string Extract(string tags){
+  if(String.IsNullOrEmpty(tags))return "";
+  var prompt=new Graph();var workflow=new Graph();
+  int pos=0;Match h=Header.Match(tags);
+  // Metadata.Read separates PNG text chunks with a blank line. Parse JSON
+  // as a complete object so inner keys are never treated as plain tags.
+  while(pos<tags.Length){
+   if(h.Success&&h.Index<pos)h=Header.Match(tags,pos);
+   int brace=tags.IndexOf('{',pos);
+   if(brace>=0&&(!h.Success||brace<h.Index)){
+    int end=End(tags,brace);if(end<0)break;
+    var obj=Json(tags.Substring(brace,end-brace));
+    if(obj!=null){
+     if(obj.ContainsKey("prompt"))Collect(Get(obj,"prompt"),prompt,false);
+     else Collect(obj,prompt,false);
+     if(prompt.parts.Count==0)Collect(Get(obj,"workflow"),workflow,true);
+    }
+    pos=end;continue;
+   }
+   if(!h.Success)break;
+   int p=h.Index+h.Length;while(p<tags.Length&&Char.IsWhiteSpace(tags[p]))p++;
+   if(p>=tags.Length)break;
+   bool ui=h.Groups[1].Value.ToLowerInvariant()=="workflow";
+   if(ui&&prompt.parts.Count>0)break;
+   int stop=tags[p]=='{'?End(tags,p):tags.IndexOf("\n\n",p,StringComparison.Ordinal);
+   if(stop<0)stop=tags.Length;
+   Collect(tags.Substring(p,stop-p),ui?workflow:prompt,ui);
+   pos=stop;
+  }
+  return String.Join("\n",prompt.parts.Count>0?prompt.parts:workflow.parts).ToLowerInvariant();
+ }
+}

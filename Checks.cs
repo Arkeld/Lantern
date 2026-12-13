@@ -25,7 +25,24 @@ static class Checks {
     File.Delete(file);db.Scan(dir,CancellationToken.None,note);
     if(db.Find(dir,"",0,0,2,CancellationToken.None).Count!=1)throw new Exception("Delete detection failed.");
    }
-   File.WriteAllText(report,"Passed: PNG decoding, compressed metadata, workflow extraction, SQLite, search, Unicode, cache reuse, deletion detection and media type checks.");
+   string prompts=Path.Combine(dir,"prompts");
+   Directory.CreateDirectory(prompts);
+   File.WriteAllBytes(Path.Combine(prompts,"category.png"),Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAs3pUWHRwcm9tcHQAAHicnY8xC4MwEIX/itzcoVW7dC0dSjsIdiulhOQIAU1CckpF/O+NsXUQJ7e79x7fvevhAKekB14x79/UWQwr3EpW2wod7BJQ2jbkY8gar0i1Y+QJaTD3rxDQKNmsZn+VM0JpXDfiwgzDEMR05db5fi0e+KGL5kbg4iIFI3LzyI2QbCMEWDIXyVcYhVN1fK8kp7RcQFpWNThRhJET5bi1iZLaOBS/PsMXs+15Q6aCT9cAAAAMSURBVHicY2AgHQAAADQAAXZersMAAAAASUVORK5CYII="));
+   File.WriteAllBytes(Path.Combine(prompts,"real.png"),Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAvnpUWHRwcm9tcHQAAHicnY8xD4IwEIX/SnOzgyIursTB6ECCmzGmwqVphLZpDyIh/HdLUQbCxHb33st37zrYwZF1kJfcuSe1Bv0Kl4xXpkQLGwZSmZpcCBntJMlmiNwh8ub24QMKBZ/U/V/NOaHQth1wfoa+92K0cCu5ntMbfuikcl3g7CJ5I3DjwA2Q/UoIcDYViRcYqZVVeC8jK5WYQRpe1jhSEk6sVgVaxtnLq8y92xF7WFtNCqUtFr+C/RcN638fihMBWAAAAAxJREFUeJxjYCAdAAAANAABdl6uwwAAAABJRU5ErkJggg=="));
+   using(var db=new Database(Path.Combine(dir,"test.db"))){
+    db.Init();Action<string> note=delegate(string value){};
+    db.Scan(prompts,CancellationToken.None,note);
+    if(db.Find(prompts,"cat",0,0,0,CancellationToken.None).Count!=2)throw new Exception("Full search changed.");
+    var matches=db.Find(prompts,"cat",0,3,0,CancellationToken.None);
+    if(matches.Count!=1||matches[0].Name!="real.png")throw new Exception("Technical or negative prompt match.");
+    if(db.Find(prompts,"cat \"blue sky\"",1,3,2,CancellationToken.None).Count!=1)throw new Exception("Phrase search failed.");
+    if(db.Find(prompts,"dog",1,3,0,CancellationToken.None).Count!=1)throw new Exception("Linked text failed.");
+    if(db.Find(prompts,"category",0,3,0,CancellationToken.None).Count!=0)throw new Exception("Filename leaked.");
+   }
+   if(PromptText.Extract("parameters\nblue sky\nNegative prompt: cat\nSteps: 30")!="blue sky")throw new Exception("Parameters failed.");
+   if(PromptText.Extract(@"workflow
+{""nodes"":[{""id"":1,""type"":""CLIPTextEncode"",""widgets_values"":[""moon""]}]}")!="moon")throw new Exception("Workflow fallback failed.");
+   File.WriteAllText(report,"Passed: prompt isolation, linked text, parameters, workflow fallback, PNG decoding, compressed metadata, workflow extraction, SQLite, search, Unicode, cache reuse, deletion detection and media type checks.");
    return 0;
   }catch(Exception ex){try{File.WriteAllText(report,ex.ToString());}catch{}if(Environment.GetEnvironmentVariable("CI")!="true")MessageBox.Show(ex.ToString(),"Lantern checks");return 1;}
   finally{try{Directory.Delete(dir,true);}catch{}}

@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta
+LANTERN   /   2.0 Beta 2
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -20,6 +20,15 @@ This archive contains a local build kit. No precompiled executable is included.
 The app requires the Windows .NET Framework and OS libraries at runtime.
 Build-log.txt contains compiler messages. Test-results.txt contains the
 Windows self-test result when it runs. If you rebuild, first close Lantern.exe.
+
+Prompts only
+
+Choose Prompts only to search recognized positive generation text. Lantern
+follows common ComfyUI conditioning and text links and reads Automatic1111
+parameters up to the negative prompt or settings. Workflow-only files and
+custom nodes are best effort. Use Metadata for the entire workflow.
+The first scan after upgrading builds prompt entries from the cached metadata.
+Wait for Ready before judging results. No manual index reset is needed.
 
 Browsing
 

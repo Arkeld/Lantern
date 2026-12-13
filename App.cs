@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.2")]
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
@@ -40,7 +40,7 @@ sealed class Lantern:Window {
  static void Delay(DispatcherTimer t){t.Stop();t.Start();}
  string folder;
  TextBox location=Field(""),query=Field("");
- ComboBox kind=Options("All media","Images","Video","Audio"),scope=Options("All fields","Metadata","Filename"),order=Options("Name A–Z","Name Z–A","Newest first","Oldest first");
+ ComboBox kind=Options("All media","Images","Video","Audio"),scope=Options("All fields","Metadata","Filename","Prompts only"),order=Options("Name A–Z","Name Z–A","Newest first","Oldest first");
  TextBlock status=Label("Choose a folder to begin",Soft,13),count=Label("0 files",Gold,14);
  ListBox dirs=new ListBox{Background=PanelColor,Foreground=Brushes.White,BorderThickness=new Thickness(0)};
  Canvas grid=new Canvas{Background=Ink,ClipToBounds=true};
@@ -91,7 +91,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 2";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -104,6 +104,7 @@ sealed class Lantern:Window {
   var bar=Add(shell,new DockPanel(),Dock.Top);
   Add(bar,Label("Search",Soft,14),Dock.Left);Add(bar,zoom,Dock.Right);Add(bar,order,Dock.Right);
   Add(bar,kind,Dock.Right);Add(bar,scope,Dock.Right);Add(bar,query,Dock.Left);
+  scope.ToolTip="Prompts only searches recognized positive prompt text. Use Metadata for the full workflow.";
   query.ToolTip="All words must match. Use double quotes for phrases. Ctrl+F";
   var bottom=Add(shell,new DockPanel{Background=PanelColor},Dock.Bottom);
   Add(bottom,count,Dock.Left);Add(bottom,tips,Dock.Right);

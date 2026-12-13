@@ -15,7 +15,21 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.8")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.9")]
+// Position can advance with audio alone. Require two visual changes so that
+// the transition from a blank surface to a single frozen frame cannot pass.
+sealed class VideoStartup {
+ byte[] last;int changes;
+ public bool Ready(byte[] frame,long elapsedMs){
+  if(frame!=null){
+   if(last!=null&&last.Length==frame.Length){
+    for(int i=0;i<frame.Length;i++)if(last[i]!=frame[i]){changes++;break;}
+   }
+   last=frame;
+  }
+  return changes>=2||elapsedMs>=7000;
+ }
+}
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
@@ -92,7 +106,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta 8";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 9";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -276,6 +290,7 @@ sealed class Lantern:Window {
   TextBox meta=Field("");TextBlock stats=Label("",Soft,13);
   Button save,prev,next;DockPanel side;Grid stage=new Grid{Background=Brushes.Black};
   MediaElement media;Slider seek=new Slider{Minimum=0,Maximum=1,Margin=Pad,VerticalAlignment=VerticalAlignment.Center};
+  Button playButton;bool rewound;
   DockPanel playback;DispatcherTimer clock,prime;bool playing,ticking;
   TextBlock time=Label("0:00",Soft,12);
   ProgressBar loading=MakeBar();
@@ -303,7 +318,7 @@ sealed class Lantern:Window {
    meta.IsReadOnly=true;meta.TextWrapping=TextWrapping.Wrap;meta.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;meta.VerticalContentAlignment=VerticalAlignment.Top;
    meta.FontFamily=new FontFamily("Consolas");meta.FontSize=13;side.Children.Add(meta);
    playback=Add(shell,new DockPanel(),Dock.Bottom);
-   Add(playback,Btn("Play / pause",Toggle),Dock.Left);Add(playback,time,Dock.Right);
+   playButton=Add(playback,Btn("Play",Toggle),Dock.Left);Add(playback,time,Dock.Right);
    Add(playback,seek,Dock.Left);
    seek.ValueChanged+=delegate{if(!ticking&&media!=null&&media.NaturalDuration.HasTimeSpan)media.Position=TimeSpan.FromSeconds(seek.Value);};
    clock=Timer(350,delegate{if(media==null)return;clock.Start();if(seek.IsMouseCaptureWithin)return;ticking=true;
@@ -318,9 +333,26 @@ sealed class Lantern:Window {
    ShowItem(index);
   }
   static string Fmt(TimeSpan t){return ((int)t.TotalMinutes)+":"+t.Seconds.ToString("00");}
+  static byte[] SampleFrame(MediaElement p){
+   if(p.ActualWidth<1||p.ActualHeight<1)return null;
+   try{
+    var frame=new RenderTargetBitmap(32,18,96,96,PixelFormats.Pbgra32);
+    var visual=new DrawingVisual();
+    using(var dc=visual.RenderOpen())dc.DrawRectangle(new VisualBrush(p){Stretch=Stretch.Fill},null,new Rect(0,0,32,18));
+    frame.Render(visual);
+    var pixels=new byte[32*18*4];
+    frame.CopyPixels(pixels,32*4,0);
+    return pixels;
+   }catch(InvalidOperationException){return null;}
+    catch(System.Runtime.InteropServices.COMException){return null;}
+    catch(NotSupportedException){return null;}
+  }
+  void UpdatePlay(){
+   playButton.Content=opening?(playing?"Play queued · Cancel":"Play · Loading…"):(playing?"Pause":"Play");
+  }
   void Toggle(){
    if(media==null)return;
-   playing=!playing;
+   playing=!playing;UpdatePlay();
    if(opening)return; // Remember Play or Pause while the video is warming up.
    if(playing)media.Play();else media.Pause();
   }
@@ -334,11 +366,11 @@ sealed class Lantern:Window {
    if(media!=p||!opening)return;
    StopPrime();
    p.Pause();
-   if(p.IsMuted)p.Position=TimeSpan.Zero;
+   if(p.IsMuted&&!rewound)p.Position=TimeSpan.Zero;
    // Let WPF commit the paused frame before honoring a queued Play.
    Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(delegate{
     if(media!=p||!opening)return;
-    p.IsMuted=false;opening=false;ViewerActivity();
+    p.IsMuted=false;opening=false;UpdatePlay();ViewerActivity();
     if(p.NaturalDuration.HasTimeSpan){
      seek.Maximum=p.NaturalDuration.TimeSpan.TotalSeconds;
      seek.IsEnabled=seek.Maximum>0;clock.Start();
@@ -370,25 +402,28 @@ sealed class Lantern:Window {
     bool video=file.Kind==2;
     var p=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,
      Stretch=Stretch.Uniform,Volume=.8,IsMuted=video,ScrubbingEnabled=video};
-    media=p;
+    media=p;rewound=false;playButton.IsEnabled=true;UpdatePlay();
     p.MediaOpened+=delegate{
      if(media!=p||!opening)return;
      if(!video){Ready(p);return;}
-     // Run the decoder briefly, muted. Bound the wait for stalled position reports.
      var elapsed=Stopwatch.StartNew();
-     prime=Timer(40,delegate{
+     var startup=new VideoStartup();
+     prime=Timer(120,delegate{
       if(media!=p||!opening||prime==null)return;
-      if(p.Position.TotalMilliseconds>=80||elapsed.ElapsedMilliseconds>=750)Ready(p);
-      else prime.Start();
+      long ms=elapsed.ElapsedMilliseconds;
+      if(startup.Ready(rewound?null:SampleFrame(p),ms)){Ready(p);return;}
+      // Avoid silently playing a long stretch of a static introduction.
+      if(!rewound&&ms>=1200){rewound=true;p.Pause();p.Position=TimeSpan.Zero;}
+      if(media==p&&prime!=null)prime.Start();
      });
      prime.Start();
     };
     p.MediaEnded+=delegate{
      if(media!=p)return;
-     if(opening){if(prime!=null)Ready(p);return;}
-     p.Pause();p.Position=TimeSpan.Zero;playing=false;
+     if(opening){if(prime!=null&&!rewound){rewound=true;p.Pause();p.Position=TimeSpan.Zero;}return;}
+     p.Pause();p.Position=TimeSpan.Zero;playing=false;UpdatePlay();
     };
-    p.MediaFailed+=delegate{if(media==p){opening=false;ViewerActivity();Stop();stage.Children.Add(Label("Playback unavailable. Use Open externally.",Gold,16));}};
+    p.MediaFailed+=delegate{if(media==p){opening=false;playButton.IsEnabled=false;playButton.Content="Play";ViewerActivity();Stop();stage.Children.Add(Label("Playback unavailable. Use Open externally.",Gold,16));}};
     RoutedEventHandler loaded=null;
     loaded=delegate{
      p.Loaded-=loaded;

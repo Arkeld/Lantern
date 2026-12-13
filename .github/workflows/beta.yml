@@ -1,4 +1,4 @@
-name: Build Lantern 2.0 Beta 8
+name: Build Lantern 2.0 Beta 9
 on:
   workflow_dispatch:
   push:
@@ -39,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v2.0.0-beta.8 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta 8" --notes "Video startup now warms up the decoder muted and rewinds before playback. Play requests during loading are queued. Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."
+          gh release create v2.0.0-beta.9 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.0 Beta 9" --notes "Video startup checks for changing frames with a seven-second fallback. Click Play while loading to queue playback, then click again to cancel. Windows 11 x64. Download Lantern-Windows-x64.zip below, select Extract All, then double-click Lantern.exe. No installation or browser required. This beta is unsigned. The source archives are for developers."

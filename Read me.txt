@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta 8
+LANTERN   /   2.0 Beta 9
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail

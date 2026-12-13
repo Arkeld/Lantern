@@ -7,6 +7,12 @@ static class Checks {
   string report=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Test-results.txt");
   string dir=Path.Combine(Path.GetTempPath(),"Lantern-"+Guid.NewGuid().ToString("N"));
   try{
+   var frozen=new VideoStartup();
+   if(frozen.Ready(new byte[]{0},120)||frozen.Ready(new byte[]{1},240)||frozen.Ready(new byte[]{1},900)||
+      frozen.Ready(null,6999)||!frozen.Ready(null,7000))throw new Exception("Frozen video startup failed.");
+   var moving=new VideoStartup();
+   if(moving.Ready(new byte[]{1},120)||moving.Ready(new byte[]{2},240)||!moving.Ready(new byte[]{3},360))
+    throw new Exception("Moving video startup failed.");
    Directory.CreateDirectory(dir);
    string file=Path.Combine(dir,"Moon #1 日本.png");
    File.WriteAllBytes(file,Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAP3pUWHR3b3JrZmxvdwAAeJyrVsrLT0ktVrJSiK5WykwB0obmOgpKJakVJUC2UoxSbbVSbSxQJCczLxusLLYWAJV5D19RwNQZAAAAEElEQVR4nGNgGAWjYBTAAAADEAABPywr7AAAAABJRU5ErkJggg=="));

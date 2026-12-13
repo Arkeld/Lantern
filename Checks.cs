@@ -27,7 +27,7 @@ static class Checks {
    }
    File.WriteAllText(report,"Passed: PNG decoding, compressed metadata, workflow extraction, SQLite, search, Unicode, cache reuse, deletion detection and media type checks.");
    return 0;
-  }catch(Exception ex){try{File.WriteAllText(report,ex.ToString());}catch{}MessageBox.Show(ex.ToString(),"Lantern checks");return 1;}
+  }catch(Exception ex){try{File.WriteAllText(report,ex.ToString());}catch{}if(Environment.GetEnvironmentVariable("CI")!="true")MessageBox.Show(ex.ToString(),"Lantern checks");return 1;}
   finally{try{Directory.Delete(dir,true);}catch{}}
  }
 }

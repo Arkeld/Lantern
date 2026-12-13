@@ -1,4 +1,4 @@
-LANTERN   /   2.0 native preview 2
+LANTERN   /   2.0 Beta
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -15,7 +15,7 @@ Getting started
 3. For future sessions, open Lantern.exe directly. Optionally run Create Native
    Shortcut.cmd to create a separate Lantern Native desktop shortcut.
 
-The source is included. This is a preview intended for testing on Windows.
+The source is included. This is a beta intended for testing on Windows.
 This archive contains a local build kit. No precompiled executable is included.
 The app requires the Windows .NET Framework and OS libraries at runtime.
 Build-log.txt contains compiler messages. Test-results.txt contains the

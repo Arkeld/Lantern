@@ -2,13 +2,13 @@
 
 # Lantern
 
-**Native preview 2 · Windows 11 x64**
+**2.0 Beta · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## Build and run
+## [Download Lantern 2.0 Beta for Windows (source ZIP)](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip)
 
-1. Download the source ZIP or clone this repository. Extract it into a writable folder.
+1. Click the download link above. Right-click the ZIP, select **Extract All**, then open the extracted folder.
 2. Double-click **Build Lantern.cmd**. The script uses the Windows .NET Framework compiler, runs self-tests, and opens the gallery. No NuGet packages or downloads are required.
 3. Launch **Lantern.exe** directly on subsequent runs. Optionally run **Create Native Shortcut.cmd**.
 
@@ -35,3 +35,7 @@ Lantern uses WPF and Windows SQLite. It remembers the last folder and stores a s
 The app watches for folder changes and checks file sizes and timestamps to reuse cached entries. The progress indicators show scan activity, search activity, and thumbnail requests for the current view.
 
 PNG text chunks are the primary metadata format. Support for other containers is partial, and preview or playback depends on installed Windows codecs. See [the usage notes](Read%20me.txt) for format limits and troubleshooting.
+
+## Licence
+
+[Zero-Clause BSD (0BSD)](LICENSE). You can use, modify, sell and redistribute Lantern without an attribution requirement.

@@ -20,11 +20,13 @@ echo Checking database and metadata support...
 start "" /wait "%CD%\Lantern.exe" --test
 if errorlevel 1 goto failed
 echo Tests passed. You can now open Lantern.exe directly.
+if /i "%~1"=="--ci" exit /b 0
 start "" "%CD%\Lantern.exe"
 exit /b 0
 :missing
 echo Windows x64 .NET Framework 4.x with WPF could not be found.
 :failed
 echo Build or checks failed. Check messages above and Test-results.txt if present.
+if /i "%~1"=="--ci" exit /b 1
 pause
 exit /b 1

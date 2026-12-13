@@ -1,4 +1,4 @@
-LANTERN   /   2.0 Beta 9
+LANTERN   /   2.0 Beta 10
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -48,6 +48,9 @@ ComfyUI for a standard Windows file drop. For best results run both apps with
 the same normal Windows privileges. Right-click for Show in folder, Copy path
 or Open in default app. Left and right change files. Escape closes the viewer.
 Click an image to switch between fit and original size. Space toggles playback.
+Use the Volume slider for audio and video. Lantern remembers your setting.
+In-app video playback is a work in progress. If a video freezes or fails to
+play, choose Open externally to use your default player.
 Save workflow JSON is enabled when Lantern recognizes a workflow containing
 a nodes array. Only load workflows from sources you trust.
 

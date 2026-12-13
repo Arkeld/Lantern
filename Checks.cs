@@ -7,6 +7,9 @@ static class Checks {
   string report=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Test-results.txt");
   string dir=Path.Combine(Path.GetTempPath(),"Lantern-"+Guid.NewGuid().ToString("N"));
   try{
+   if(Lantern.ParseVolume("0")!=0||Lantern.ParseVolume("100")!=100||Lantern.ParseVolume("37")!=37||
+      Lantern.ParseVolume("-1")!=80||Lantern.ParseVolume("101")!=80||Lantern.ParseVolume("invalid")!=80)
+    throw new Exception("Playback volume preference failed.");
    var frozen=new VideoStartup();
    if(frozen.Ready(new byte[]{0},120)||frozen.Ready(new byte[]{1},240)||frozen.Ready(new byte[]{1},900)||
       frozen.Ready(null,6999)||!frozen.Ready(null,7000))throw new Exception("Frozen video startup failed.");

@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.9")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-beta.10")]
 // Position can advance with audio alone. Require two visual changes so that
 // the transition from a blank surface to a single frozen frame cannot pass.
 sealed class VideoStartup {
@@ -33,6 +33,12 @@ sealed class VideoStartup {
 sealed class Lantern:Window {
  static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LanternNative");
  static string DbPath=Path.Combine(Home,"Library.db"),Last=Path.Combine(Home,"Folder.txt");
+ static readonly string VolumePath=Path.Combine(Home,"Volume.txt");
+ static int volumePercent=80;
+ internal static int ParseVolume(string value){
+  int level;
+  return Int32.TryParse(value,out level)&&level>=0&&level<=100?level:80;
+ }
  static Brush ColorOf(string c){Brush b=(Brush)new BrushConverter().ConvertFromString(c);b.Freeze();return b;}
  static Brush Ink=ColorOf("#101217"),PanelColor=ColorOf("#191D25"),Card=ColorOf("#242A34"),Gold=ColorOf("#FFC080"),Soft=ColorOf("#BBC4D3");
  static Thickness Pad=new Thickness(9,6,9,6);
@@ -95,6 +101,8 @@ sealed class Lantern:Window {
   if(args.Length>0&&args[0]=="--test")return Checks.Run();
   try{
    Directory.CreateDirectory(Home);
+   try{if(File.Exists(VolumePath))volumePercent=ParseVolume(File.ReadAllText(VolumePath));}
+   catch(IOException){}catch(UnauthorizedAccessException){}
    using(var db=new Database(DbPath))db.Init();
    var app=new Application();
    var win=new Lantern();
@@ -106,7 +114,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.0 Beta 9";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.0 Beta 10";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -319,6 +327,18 @@ sealed class Lantern:Window {
    meta.FontFamily=new FontFamily("Consolas");meta.FontSize=13;side.Children.Add(meta);
    playback=Add(shell,new DockPanel(),Dock.Bottom);
    playButton=Add(playback,Btn("Play",Toggle),Dock.Left);Add(playback,time,Dock.Right);
+   var volumeLabel=Add(playback,Label("Volume "+volumePercent+"%",Soft,13),Dock.Right);
+   volumeLabel.Width=92;
+   var volume=Add(playback,new Slider{Minimum=0,Maximum=100,Value=volumePercent,
+    IsSnapToTickEnabled=true,TickFrequency=1,SmallChange=1,LargeChange=10,IsMoveToPointEnabled=true,
+    Width=110,VerticalAlignment=VerticalAlignment.Center,Margin=Pad,ToolTip="Playback volume"},Dock.Right);
+   System.Windows.Automation.AutomationProperties.SetName(volume,"Playback volume");
+   bool volumeChanged=false;
+   volume.ValueChanged+=delegate{
+    volumeChanged=true;volumePercent=(int)Math.Round(volume.Value);
+    volumeLabel.Text="Volume "+volumePercent+"%";
+    if(media!=null)media.Volume=volumePercent/100.0;
+   };
    Add(playback,seek,Dock.Left);
    seek.ValueChanged+=delegate{if(!ticking&&media!=null&&media.NaturalDuration.HasTimeSpan)media.Position=TimeSpan.FromSeconds(seek.Value);};
    clock=Timer(350,delegate{if(media==null)return;clock.Start();if(seek.IsMouseCaptureWithin)return;ticking=true;
@@ -326,10 +346,17 @@ sealed class Lantern:Window {
    shell.Children.Add(stage);
    PreviewKeyDown+=delegate(object o,KeyEventArgs e){
     if(e.Key==Key.Escape){Close();return;}
+    if(volume.IsKeyboardFocusWithin&&(e.Key==Key.Left||e.Key==Key.Right))return;
     if(e.Key==Key.Left)ShowItem(pos-1);else if(e.Key==Key.Right)ShowItem(pos+1);else if(e.Key==Key.Space)Toggle();else return;
     e.Handled=true;
    };
-   Closed+=delegate{version++;Stop();};
+   Closed+=delegate{
+    version++;Stop();
+    if(volumeChanged){
+     try{File.WriteAllText(VolumePath,volumePercent.ToString());}
+     catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+   };
    ShowItem(index);
   }
   static string Fmt(TimeSpan t){return ((int)t.TotalMinutes)+":"+t.Seconds.ToString("00");}
@@ -401,7 +428,7 @@ sealed class Lantern:Window {
     seek.IsEnabled=false;seek.Value=0;seek.Maximum=1;time.Text="0:00";
     bool video=file.Kind==2;
     var p=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,
-     Stretch=Stretch.Uniform,Volume=.8,IsMuted=video,ScrubbingEnabled=video};
+     Stretch=Stretch.Uniform,Volume=volumePercent/100.0,IsMuted=video,ScrubbingEnabled=video};
     media=p;rewound=false;playButton.IsEnabled=true;UpdatePlay();
     p.MediaOpened+=delegate{
      if(media!=p||!opening)return;

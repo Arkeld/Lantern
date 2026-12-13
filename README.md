@@ -2,11 +2,11 @@
 
 # Lantern
 
-**2.0 Beta 6 · Windows 11 x64**
+**2.0 Beta 7 · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [⬇ Download Lantern 2.0 Beta 6 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.6/Lantern-Windows-x64.zip)
+## [⬇ Download Lantern 2.0 Beta 7 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.0.0-beta.7/Lantern-Windows-x64.zip)
 
 1. Click the download link above.
 2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
@@ -14,7 +14,7 @@ Lantern is a local gallery for images, video, and audio. Search a folder by file
 
 No installer, browser or build tools needed. This beta is unsigned.
 
-[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.6)
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.0.0-beta.7)
 
 ## Build from source (optional)
 
@@ -26,7 +26,7 @@ Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The 
 
 ## How to search
 
-Open a folder, press **Ctrl+F**, and type `"pine" "forest" "sunset"` to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
+Open a folder and type `"pine" "forest" "sunset"` in the search bar to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
 
 ### Choose where Lantern looks
 
@@ -57,9 +57,11 @@ Wait for **Ready**, then try **Metadata**. If the file appears, open it and choo
 
 Lantern follows the selected branch of ComfySwitchNode when the switch is a literal boolean or a linked PrimitiveBoolean. It follows common ComfyUI positive conditioning and linked text inputs and reads Automatic1111 parameters before the negative prompt or settings. Workflow-only files, unusual custom nodes and missing metadata can produce incomplete results. Try **Metadata** if you need to search the raw workflow.
 
-**Upgrading to Beta 6?** Quoted search works with your existing Beta 5 index. Wait for Ready when opening each folder. When upgrading from Beta 4, Lantern retries empty prompt entries from cached metadata and keeps successful entries. Keep your existing index.
+**Upgrading to Beta 7?** Keep your existing index. Wait for Ready when opening each folder. When upgrading from Beta 4, Lantern retries empty prompt entries from cached metadata and keeps successful entries.
 
 ## Browsing and shortcuts
+
+The left pane shows the current folder above its subfolders. Hover over the current folder name to see its full path. Double-click a subfolder to open it.
 
 Click a tile to view the file. **Save workflow JSON** becomes available when Lantern recognizes an embedded workflow with a nodes array. Only load workflows you trust. Right-click a tile to locate the original in Explorer.
 

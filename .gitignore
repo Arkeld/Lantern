@@ -1,0 +1,17 @@
+.vs/
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.lnk
+*.user
+*.db
+*.db-*
+*.sqlite*
+*.zip
+Build-log.txt
+Test-results.txt
+Folder.txt
+Thumbs.db
+Desktop.ini

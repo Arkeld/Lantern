@@ -1,0 +1,107 @@
+namespace lantern
+
+priv struct Tags {
+    raw: str = ""
+    prompt: str = ""
+}
+
+priv fn tag(mut tags: Tags, name: str, data: [u8]) {
+    let value = std.text.from_utf8_slice(data) ?? ""
+    if value.is_empty() || tags.raw.len() + value.len() > 4194304 { return }
+    tags.raw.push(name)
+    tags.raw.push("\n")
+    tags.raw.push(value)
+    tags.raw.push("\n")
+    if name == "prompt" {
+        tags.prompt = if value.trim().starts_with("{") { positive(value) } else { value.clone() }
+    }
+    if name == "parameters" {
+        let end = value.find("\nNegative prompt:") ?? (value.find("\nSteps:") ?? value.len())
+        tags.prompt = value[0..end].clone()
+    }
+}
+
+priv fn png_text(mut tags: Tags, kind: str, data: [u8]) {
+    let z = std.bytes.find_byte(data, 0, data.len(), 0)
+    if z >= data.len() || z > 79 { return }
+    let key = std.text.from_utf8_slice(data[0..z]) ?? ""
+    let i = z + 1
+    let compressed = kind == "zTXt"
+    if kind == "zTXt" { i += 1 }
+    if kind == "iTXt" {
+        if i + 2 > data.len() { return }
+        compressed = data[i] == 1
+        i += 2
+        for _ in 0..2 {
+            if i >= data.len() { return }
+            i = std.bytes.find_byte(data, i, data.len(), 0) + 1
+        }
+    }
+    if i >= data.len() { return }
+    if compressed {
+        let payload = std.compress.deflate.inflate_zlib(data[i..data.len()], .{ max_out: 2097152 }) ?? []
+        tag(mut tags, key, payload)
+    } else {
+        tag(mut tags, key, data[i..data.len()])
+    }
+}
+
+priv fn movie_tags(mut tags: Tags, data: [u8], depth: u64) {
+    if depth > 6 { return }
+    let p: u64 = 0
+    while p + 8 <= data.len() {
+        let n = std.bytes.load_u32_be(data, p).to_u64()
+        if n < 8 || p + n > data.len() { return }
+        let k = std.text.from_utf8_slice(data[p+4..p+8]) ?? ""
+        if k == "udta" || k == "ilst" || depth >= 3 && k != "data" {
+            movie_tags(mut tags, data[p+8..p+n], depth + 1)
+        } else if k == "meta" && n >= 12 {
+            movie_tags(mut tags, data[p+12..p+n], depth + 1)
+        } else if k == "data" && n > 16 {
+            let payload = data[p+16..p+n]
+            let text = std.text.from_utf8_slice(payload) ?? ""
+            let is_graph = text.starts_with("{") && text.contains("\"class_type\"")
+            tag(mut tags, if is_graph { "prompt" } else { "data" }, payload)
+        }
+        p += n
+    }
+}
+
+priv fn read_tags(path: str, size: u64) -> Tags needs { std.sys.Fs } fails { std.sys.IoError } {
+    let tags = Tags {}
+    let lower = std.text.lower(path)
+    let png = lower.ends_with(".png")
+    if !png && !lower.ends_with(".mp4") && !lower.ends_with(".mov") && !lower.ends_with(".m4a") { return tags }
+    let fd = std.sys.Fs.open(path, .Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let pos: u64 = if png { 8 } else { 0 }
+    for _ in 0..4096 {
+        if pos + 8 > size { break }
+        let head = std.sys.Fs.read_exact_at(fd, pos, 8)?
+        let n = std.bytes.load_u32_be(head, 0).to_u64()
+        let k = std.text.from_utf8_slice(head[4..8]) ?? ""
+        if k == "IEND" { break }
+        if png {
+            if n + 12 > size - pos { break }
+            if (k == "tEXt" || k == "zTXt" || k == "iTXt") && n <= 2097152 {
+                let data = std.sys.Fs.read_exact_at(fd, pos + 8, n)?
+                png_text(mut tags, k, data)
+            }
+            pos += n + 12
+        } else {
+            if n == 1 && size - pos >= 16 {
+                let large = std.sys.Fs.read_exact_at(fd, pos + 8, 8)?
+                n = std.bytes.load_u64_be(large, 0)
+                if n < 16 { break }
+            }
+            if n < 8 || n > size - pos { break }
+            if k == "moov" && n <= 8388608 {
+                let data = std.sys.Fs.read_exact_at(fd, pos + 8, n - 8)?
+                movie_tags(mut tags, data, 0)
+                break
+            }
+            pos += n
+        }
+    }
+    tags
+}

@@ -1,0 +1,14 @@
+Package {
+    name: "lantern"
+    version: "0.1.0"
+    toolchain: "0.0.30"
+    entry: "lantern.main"
+    caps: [.Fs, .Env, .Stdio]
+    ffi: Ffi {
+        symbols: ["lantern_*"]
+        common: Link { c_sources: ["desktop.c"] }
+        windows: Link {
+            libs: ["user32","gdi32","shell32","ole32","uuid","comctl32","mfplat","mfplay","mfuuid","shlwapi"]
+        }
+    }
+}

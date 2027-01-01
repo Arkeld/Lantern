@@ -1,0 +1,56 @@
+namespace lantern
+
+priv struct Term {
+    text: str
+    exact: bool
+}
+
+priv fn terms(query: str) -> Vec<Term> {
+    let q = std.text.lower(query)
+    let out: Vec<Term> = []
+    let i: u64 = 0
+    while i < q.len() {
+        let quoted = q.byte(i) == 34
+        if quoted { i += 1 }
+        let start = i
+        while i < q.len() && q.byte(i) != 34 && (quoted || q.byte(i) > 32) { i += 1 }
+        if i > start {
+            out.push(Term { text: q[start..i].clone(), exact: quoted })
+        }
+        if quoted || (i < q.len() && q.byte(i) <= 32) { i += 1 }
+    }
+    out
+}
+
+priv fn letter(text: str, i: u64) -> bool {
+    if i >= text.len() { return false }
+    for ch in text[text.floor_char_boundary(i)..text.len()].chars() {
+        return std.text.is_alphanumeric(ch)
+    }
+    false
+}
+
+priv fn matches(text: str, term: Term) -> bool {
+    if !term.exact { return text.contains(term.text) }
+    let i: u64 = 0
+    while i < text.len() {
+        let pos = text.find_from(term.text, i) ?? text.len()
+        if pos == text.len() { return false }
+        let end = pos + term.text.len()
+        if (pos == 0 || !letter(text, pos - 1) || !letter(text, pos)) &&
+            (!letter(text, end) || !letter(text, end - 1)) { return true }
+        i = pos + 1
+        while i < text.len() && !text.is_char_boundary(i) { i += 1 }
+    }
+    false
+}
+
+test "quoted words" {
+    let q = terms("pine \"Pine\" \"pine forest\"")
+    assert q.len() == 3
+    assert matches("alpine", q[0])
+    assert !matches("alpine pinecone", q[1])
+    assert matches("a pine, here", q[1])
+    assert matches("a pine forest", q[2])
+    assert !matches("pine forests", q[2])
+}

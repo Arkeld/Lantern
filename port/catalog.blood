@@ -1,0 +1,130 @@
+namespace lantern
+
+@derive(std.Json)
+priv struct Record {
+    name: str
+    size: u64
+    stamp: i64
+    prompt: str
+}
+
+priv struct Entry {
+    path: str
+    name: str
+    kind: u64
+    stamp: i64
+    size: u64
+    prompt: str
+}
+
+priv struct Catalog {
+    items: Vec<Entry> = []
+    directories: Vec<str> = []
+    errors: u64 = 0
+    reused: u64 = 0
+}
+
+priv fn media(name: str) -> u64 {
+    let parts = name.split(".")
+    if parts.len() < 2 { return 0 }
+    match parts[parts.len()-1] {
+        "png" | "jpg" | "jpeg" | "bmp" | "webp" | "tif" | "tiff" | "gif" | "avif" | "heic" => 1
+        "mp4" | "mkv" | "avi" | "wmv" | "webm" | "mov" | "m4v" | "mpg" | "mpeg" => 2
+        "mp3" | "m4a" | "aac" | "ogg" | "flac" | "opus" | "wav" | "wma" => 3
+        _ => 0
+    }
+}
+
+priv fn index_dir(mut catalog: Catalog, dir: str, cache: str, update: bool, mut queue: Vec<str>, recursive: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let files = std.sys.Fs.list(dir)?
+    let key = std.hash.fnv1a(dir)
+    let target = std.path.join(cache, "$key.jsonl")
+    let previous = std.sys.Fs.read_text(target) ?? ""
+    let old = Map.new<str,Record>()
+    for line in previous.lines() {
+        let row: Option<Record> = try std.json.decode<Record>(line)
+        if row is .Some(record) {
+            old.insert(record.name.clone(), record.clone())
+        }
+    }
+    let next = ""
+    for f in files {
+        let path = std.path.join(dir, f.name)
+        if f.kind is .Dir {
+            if dir == queue[0] { catalog.directories.push(path.clone()) }
+            if recursive && path != cache { queue.push(move path) }
+            continue
+        }
+        if !(f.kind is .File) { continue }
+        let name = std.text.lower(f.name)
+        let kind = media(name)
+        if kind == 0 { continue }
+        let item: Option<std.sys.Stat> = try std.sys.Fs.stat(path)
+        let .Some(stat) = item else { catalog.errors += 1; continue }
+        let stamp = stat.modified.ns
+        let prompt = ""
+        let hit = false
+        if old.get_view(f.name) is .Some(saved) {
+            if saved.stamp == stamp && saved.size == stat.len {
+                prompt = saved.prompt.clone()
+                hit = true
+                catalog.reused += 1
+            }
+        }
+        if !hit && !update { continue }
+        let valid = true
+        if !hit {
+            let scanned: Option<Tags> = try read_tags(path, stat.len)
+            if scanned is .Some(tags) { prompt = std.text.lower(tags.prompt) }
+            else { catalog.errors += 1; valid = false }
+        }
+        if update && valid {
+            next.push(std.json.encode(Record { name: f.name.clone(), stamp, size: stat.len, prompt: prompt.clone() }))
+            next.push("\n")
+        }
+        catalog.items.push(Entry { path: move path, name: move name, kind, stamp, size: stat.len, prompt: move prompt })
+    }
+    if update && previous != next { std.sys.Fs.write_atomic(target, next)? }
+}
+
+priv fn scan(root: str, cache: str, update: bool, recursive: bool) -> Catalog needs { std.sys.Fs } {
+    let catalog = Catalog {}
+    let queue: Vec<str> = [root.clone()]
+    let i: u64 = 0
+    while i < queue.len() {
+        let dir = queue[i].clone()
+        let ok: Option<()> = try index_dir(mut catalog, dir, cache, update, mut queue, recursive)
+        if ok.is_none() { catalog.errors += 1 }
+        i += 1
+    }
+    catalog.directories.sort()
+    catalog
+}
+
+priv fn search(items: [Entry], query: str, kind: u64, scope: u64, order: u64) -> Vec<u64> needs { std.sys.Fs } {
+    let wanted = terms(query)
+    let found: Vec<u64> = []
+    for i in 0..items.len() {
+        let item = items[i]
+        if kind != 0 && kind != item.kind { continue }
+        let tags = ""
+        if !wanted.is_empty() && (scope == 1 || scope == 2) {
+            let data = read_tags(item.path, item.size) ?? Tags {}
+            tags = std.text.lower(data.raw)
+        }
+        let good = for term in wanted {
+            if (scope == 0 && matches(item.prompt, term)) ||
+               ((scope == 1 || scope == 3) && matches(item.name, term)) ||
+               ((scope == 1 || scope == 2) && matches(tags, term)) { continue }
+            break false
+        } else { true }
+        if good { found.push(i) }
+    }
+    found.sort_by { a, b =>
+        if order == 2 { items[b].stamp.cmp(items[a].stamp) }
+        else if order == 3 { items[a].stamp.cmp(items[b].stamp) }
+        else if order == 1 { items[b].name.cmp(items[a].name) }
+        else { items[a].name.cmp(items[b].name) }
+    }
+    found
+}

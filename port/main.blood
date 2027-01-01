@@ -1,0 +1,71 @@
+namespace lantern
+
+// All byte slices are UTF-8. Desktop copies strings before returning.
+priv extern service Desktop {
+    fn start() -> i32 = "lantern_start"
+    fn event(mut text: [u8], mut flags: u64) -> u64 = "lantern_event"
+    fn put(slot: u64, text: [u8]) = "lantern_put"
+    fn reset() = "lantern_reset"
+    fn progress(total: u64) = "lantern_progress"
+}
+
+priv fn cli(args: Vec<str>, cache: str) needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    if args.is_empty() {
+        std.sys.Stdio.write_out("Usage: lantern FOLDER [QUERY] [--recursive] [--all|--metadata|--filename] [--manual]\n")?
+        return
+    }
+    let scope: u64 = if args.contains("--all") { 1 } else if args.contains("--metadata") { 2 } else if args.contains("--filename") { 3 } else { 0 }
+    let query = if args.len() > 1 && !args[1].starts_with("--") { args[1].clone() } else { "" }
+    let data = scan(args[0], cache, !args.contains("--manual"), args.contains("--recursive"))
+    let found = search(data.items, query, 0, scope, 0)
+    for i in found { std.sys.Stdio.write_out("${data.items[i].path}\n")? }
+    std.sys.Stdio.eprintln("${found.len()} matches, ${data.reused} cached, ${data.errors} unavailable")
+}
+
+priv fn desktop(cache: str) needs { Desktop, std.sys.Fs, std.sys.Env } {
+    let prefs = std.path.join(cache, "folder.txt")
+    let folder = std.sys.Fs.read_text(prefs) ?? (std.sys.Env.var("USERPROFILE") ?? ".")
+    let data = Catalog {}
+    let query = ""
+    let buffer: Vec<u8> = Vec.filled(131072, 0)
+    let flags: u64 = 0
+    let cmd: u64 = 1
+    loop {
+        if cmd == 0 { break }
+        let deep = (flags & 1) != 0
+        let auto = (flags & 2) == 0
+        if cmd == 1 || cmd == 2 || cmd == 4 || cmd == 5 {
+            Desktop.put(1, folder)
+            Desktop.put(2, "Checking folder…")
+            data = scan(folder, cache, auto || cmd == 2, deep)
+            Desktop.put(3, "")
+            for dir in data.directories { Desktop.put(4, dir) }
+            let saved: Option<()> = try std.sys.Fs.write_atomic(prefs, folder)
+            if saved.is_none() { data.errors += 1 }
+        }
+        let found = search(data.items, query, (flags >> 2) & 3, (flags >> 4) & 3, (flags >> 6) & 3)
+        Desktop.reset()
+        for i in found { Desktop.put(5, data.items[i].path) }
+        Desktop.put(2, "${found.len()} of ${data.items.len()} files    ·    ${data.reused} reused    ·    ${data.errors} unavailable")
+        cmd = Desktop.event(mut buffer.items.slice_mut(0, 131072), mut flags)
+        let end = std.bytes.find_byte(buffer, 0, buffer.len(), 0)
+        let text = std.text.from_utf8_slice(buffer[0..end]) ?? ""
+        if cmd == 1 && !text.is_empty() { folder = text.clone() }
+        if cmd == 3 { query = text.clone() }
+        if cmd == 4 { folder = std.path.parent(folder) ?? folder.clone() }
+    }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let base = std.sys.Env.var("LOCALAPPDATA") ?? (std.sys.Env.var("HOME") ?? ".")
+    let cache = std.path.join(base, "LanternBlood")
+    std.sys.Fs.make_dir_all(cache)?
+    let args = std.os.args()
+    provide { Desktop } {
+        if args.is_empty() && Desktop.start() == 1 {
+            desktop(cache)
+        } else {
+            cli(args, cache)?
+        }
+    }
+}

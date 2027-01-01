@@ -1,0 +1,61 @@
+name: Lantern Blood experiment
+on:
+  push:
+    branches: [blood-experiment]
+    paths: ['port/**', '.github/workflows/blood.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: port
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Set up Blood 0.0.30
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "$env:RUNNER_TEMP\blood.zip"
+          Invoke-WebRequest https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-windows-x86_64.zip -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec') { throw 'Checksum mismatch' }
+          $dir = "$env:RUNNER_TEMP\blood"
+          Expand-Archive $zip $dir
+          $exe = (Get-ChildItem $dir -Recurse -Filter blood.exe | Select-Object -First 1).FullName
+          (Split-Path $exe) >> $env:GITHUB_PATH
+          "BLOOD_CC=C:\Program Files\LLVM\bin\clang.exe" >> $env:GITHUB_ENV
+          & $exe --version
+      - name: Compile native desktop
+        run: |
+          blood check
+          if ($LASTEXITCODE) { exit 1 }
+          blood lint
+          if ($LASTEXITCODE) { exit 1 }
+          blood build -o LanternBlood.exe
+          if ($LASTEXITCODE) { exit 1 }
+          blood test
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Smoke test
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP 'Gallery'
+          New-Item -ItemType Directory -Path "$fixture\Sub" -Force
+          Copy-Item ..\docs\lantern.png "$fixture\Sub\pine forest.png"
+          Copy-Item ..\docs\lantern.png "$fixture\pinecone.png"
+          $found = .\LanternBlood.exe $fixture forest --filename --recursive
+          if ($LASTEXITCODE -or "$found" -notlike '*pine forest.png*') { throw "Recursive search failed $found" }
+          $found = .\LanternBlood.exe $fixture pine --filename --manual
+          if ($LASTEXITCODE -or "$found" -notlike '*pinecone.png*') { throw 'Manual search failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lantern-Blood-Windows-x64
+          path: |
+            port/LanternBlood.exe
+            port/README.md
+            LICENSE

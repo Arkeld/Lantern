@@ -1,0 +1,58 @@
+namespace lantern
+
+priv fn field(node: std.json.Value, key: str) -> std.json.Value {
+    node.get(key) ?? std.json.Value.Null
+}
+
+priv fn follow(graph: std.json.Value, value: std.json.Value, mut seen: std.Set<str>, mut out: str, depth: u64) {
+    if depth > 48 || out.len() >= 2097152 { return }
+    if value.as_str() is .Some(s) {
+        if !s.is_empty() {
+            if !out.is_empty() { out.push("\n") }
+            out.push(s)
+        }
+        return
+    }
+    let id = (value.at(0) ?? std.json.Value.Null).as_str() ?? ""
+    if id.is_empty() || !seen.insert(id.clone()) { return }
+    let node = field(graph, id)
+    let inputs = field(node, "inputs")
+    if field(node, "class_type").as_str() == .Some("ComfySwitchNode") {
+        let sw = field(inputs, "switch")
+        let ref_id = (sw.at(0) ?? std.json.Value.Null).as_str() ?? ""
+        let flag = field(field(field(graph, ref_id), "inputs"), "value").as_bool()
+        let .Some(on) = (if sw.is_bool() { sw.as_bool() } else { flag }) else { return }
+        follow(graph, field(inputs, if on { "on_true" } else { "on_false" }), mut seen, mut out, depth + 1)
+        return
+    }
+    if inputs is .Object { keys, values } {
+        for i in 0..keys.len() {
+            let k = keys[i]
+            if k == "text" || k == "prompt" || k == "positive" || k == "value" || k == "input" || k == "source" || k == "lyrics" || k == "caption" || k == "clip_l" || k == "t5xxl" || k == "string" || k.starts_with("text_") || k.starts_with("string_") || k.starts_with("conditioning") {
+                if !k.contains("negative") { follow(graph, values[i], mut seen, mut out, depth + 1) }
+            }
+        }
+    }
+}
+
+priv fn positive(raw: str) -> str {
+    let graph = std.json.Value.parse(raw) ?? std.json.Value.Null
+    let out = ""
+    let seen = std.Set.new<str>()
+    if graph is .Object { values, .. } {
+        for j in 0..values.len() {
+            let node = values[j]
+            let inputs = field(node, "inputs")
+            let basic = field(node, "class_type").as_str() == .Some("BasicGuider")
+            if inputs is .Object { keys, values: fields } {
+                for i in 0..keys.len() {
+                    let k = keys[i]
+                    if k == "positive" || k == "positive_prompt" || k == "positive_conditioning" || (basic && k == "conditioning") {
+                        follow(graph, fields[i], mut seen, mut out, 0)
+                    }
+                }
+            }
+        }
+    }
+    out
+}

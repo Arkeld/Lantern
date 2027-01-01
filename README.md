@@ -16,6 +16,19 @@ No installer, browser or build tools needed. The Windows executable is unsigned.
 
 [Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.1.0)
 
+## [Download Lantern 2.2 Beta 1 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0-beta.1/Lantern-Windows-x64.zip)
+
+The stable download above is 2.1. To try the beta, close Lantern and extract the beta ZIP into a separate folder. Both versions use the same local index. The beta adds the following controls.
+
+- **Settings → Automatic indexing** is the default. Opening a folder checks for changes, and new files trigger updates.
+- **Settings → Manual indexing** searches the saved index. Click **Refresh** or press **F5** to index a new folder or update an existing one. Until then, new files may be missing and deleted files may still appear.
+- **Folder tree** lets you expand branches with the arrows and select a folder by clicking its name. Use **Parent** to move above the current folder.
+- **Include subfolders** applies to browsing, indexing and search under the selected folder. In manual mode use **F5** to index the whole selection. Large trees can take time. Lantern skips directory links and junctions. Hover over a result to see its full path.
+
+The beta remembers both indexing mode and the subfolder checkbox. Switching back to 2.1 restores automatic indexing.
+
+**Video playback is experimental.** The beta retries failed videos once without the startup preview. For MP4 files up to 512 MiB with movie-level user data, it can use a temporary local copy that marks that data as unused. The original stays unchanged. If playback still fails, use **Open externally** and include the displayed Windows error code in any bug report.
+
 ## Build from source (optional)
 
 1. [Download the source ZIP](https://github.com/Arkeld/Lantern/archive/refs/heads/main.zip) and extract it to a writable folder.
@@ -26,7 +39,7 @@ Close Lantern before rebuilding. If the build fails, check `Build-log.txt`. The 
 
 ## How to search
 
-Open a folder and type `"pine" "forest" "sunset"` in the search bar to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
+Open a folder and type `"pine" "forest" "sunset"` in the search bar to find prompts containing all three words in any order. Search ignores capitalization and covers the current folder by default. Use the media dropdown to limit results to **Images**, **Video**, or **Audio**.
 
 ### Choose where Lantern looks
 
@@ -65,7 +78,7 @@ Lantern follows the selected branch of ComfySwitchNode when the switch is a lite
 
 ## Browsing and shortcuts
 
-The left pane shows the current folder above its subfolders. Hover over the current folder name to see its full path. Double-click a subfolder to open it.
+In 2.1, the left pane shows the current folder above its subfolders. Hover over the current folder name to see its full path. Double-click a subfolder to open it.
 
 ### Audio and video
 
@@ -81,7 +94,7 @@ Click a tile to view the file. **Save workflow JSON** becomes available when Lan
 
 | Control | Action |
 | --- | --- |
-| Double-click a subfolder | Browse that folder |
+| Double-click a subfolder in 2.1 or select it in 2.2 | Browse that folder |
 | F5 | Check for changed files |
 | Left / Right | Previous or next file in the viewer |
 | Space | Play or pause |
@@ -95,6 +108,8 @@ Paste `%LOCALAPPDATA%\LanternNative\` into the File Explorer address bar and pre
 | --- | --- |
 | `Library.db` | The SQLite search index, including folder paths, filenames, metadata and extracted prompts. The indexed text is stored unencrypted. |
 | `Folder.txt` | The last folder you opened. |
+| `Settings.txt` | Indexing mode and subfolder preference in 2.2. |
+| `Preview-*.mp4` | Temporary video retry copies in 2.2. These can contain private media and metadata. Lantern attempts to delete them when the viewer closes or changes files. Close Lantern before removing any leftovers. |
 | `Volume.txt` | Your saved playback volume, once you change it and close the viewer. |
 | `Library.db-wal` and `Library.db-shm` | SQLite working files that may appear alongside the database. Leave them with the database. |
 
@@ -106,7 +121,7 @@ Close Lantern, then delete the `LanternNative` folder at the path above. This re
 
 ## Indexing and compatibility
 
-Lantern uses WPF and Windows SQLite. The app watches for folder changes and checks file sizes and timestamps to reuse cached entries. The progress indicators show scan activity, search activity, and thumbnail requests for the current view.
+Lantern uses WPF and Windows SQLite. In automatic mode the app watches for folder changes and checks file sizes and timestamps to reuse cached entries. The progress indicators show scan activity, search activity, and thumbnail requests for the current view.
 
 PNG text chunks are the primary metadata format. Support for other containers is partial, and preview or playback depends on installed Windows codecs. See [the usage notes](Read%20me.txt) for format limits and troubleshooting.
 

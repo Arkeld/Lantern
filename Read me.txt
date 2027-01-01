@@ -1,4 +1,4 @@
-LANTERN   /   2.2 Beta 3
+LANTERN   /   2.2
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -27,7 +27,7 @@ follows common ComfyUI conditioning and text links and reads Automatic1111
 parameters up to the negative prompt or settings. Workflow-only files and
 custom nodes are best effort. Use Metadata for the entire workflow.
 In Details, select Indexed prompt to see the text used by Prompts only.
-Upgrading from Beta 4 retries empty prompt entries using cached metadata.
+You can keep your existing index when upgrading to 2.2.
 Wait for Ready before judging results. No manual index reset is needed.
 
 Browsing

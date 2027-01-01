@@ -1,4 +1,4 @@
-name: Build Lantern 2.2 Beta 3
+name: Build Lantern 2.2
 on:
   workflow_dispatch:
   push:
@@ -39,8 +39,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v2.2.0-beta.3 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.2 Beta 3" --notes "Download Lantern-Windows-x64.zip and extract it to a new folder. Windows 11 x64, unsigned. Selected folders stay readable when focus moves to another control. Your sort order is saved across restarts. Settings lets you switch between automatic indexing and manual updates with F5. Expand the folder tree or check Include subfolders. Video failures retry once and show Windows error details if still unavailable. Existing users can keep their index. Double quotes match whole words or exact phrases. Unquoted text matches anywhere within a word. Changing filters or sort order can take time in large folders. In-app video playback may freeze or fail. Choose Open externally if needed."
+          $notes = @'
+          Download **Lantern-Windows-x64.zip** for Windows 11 x64, choose **Extract All** and open **Lantern.exe**. The executable is unsigned. Existing users can keep their index.
+
+          **Known video playback issue**
+          Some videos freeze, play audio only or fail to load. We recommend **Open externally** in the viewer to use your default video player.
+
+          ### New in 2.2
+
+          - Browse the expandable folder tree and check **Include subfolders** to search nested folders.
+          - Choose automatic or manual indexing in **Settings**. Use **Refresh** or **F5** for manual updates.
+          - Lantern remembers your sort order, indexing mode and subfolder preference across restarts.
+          - The selected folder stays readable when focus moves to another control.
+
+          Large folder trees can take time to index. Check the activity indicator for progress.
+          '@
+          gh release create v2.2.0 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --latest --title "Lantern 2.2" --notes $notes
           if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
-          gh release download v2.2.0-beta.3 --pattern Lantern-Windows-x64.zip --dir published
+          gh release download v2.2.0 --pattern Lantern-Windows-x64.zip --dir published
           if ($LASTEXITCODE -ne 0) { throw 'Release download failed' }
           if ((Get-FileHash published/Lantern-Windows-x64.zip).Hash -ne (Get-FileHash Lantern-Windows-x64.zip).Hash) { throw 'Published ZIP differs from tested ZIP' }
+          $latest = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name
+          if ($LASTEXITCODE -ne 0 -or $latest -ne 'v2.2.0') { throw 'Check latest release designation' }
+          Write-Host "Verified latest release $latest"

@@ -2,11 +2,11 @@
 
 # Lantern
 
-**2.1 · Windows 11 x64**
+**2.2 · Windows 11 x64**
 
 Lantern is a local gallery for images, video, and audio. Search a folder by filename or embedded generation metadata, inspect a saved workflow, and drag the original file straight into ComfyUI.
 
-## [⬇ Download Lantern 2.1 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.1.0/Lantern-Windows-x64.zip)
+## [⬇ Download Lantern 2.2 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0/Lantern-Windows-x64.zip)
 
 1. Click the download link above.
 2. Right-click **Lantern-Windows-x64.zip** and choose **Extract All**.
@@ -14,20 +14,21 @@ Lantern is a local gallery for images, video, and audio. Search a folder by file
 
 No installer, browser or build tools needed. The Windows executable is unsigned.
 
-[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.1.0)
+[Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.2.0)
 
-## [Download Lantern 2.2 Beta 3 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0-beta.3/Lantern-Windows-x64.zip)
+> **Known issue with video playback**
+> Some videos freeze, play audio only, or fail to open in Lantern. We recommend choosing **Open externally** in the viewer to play them in your default video player.
 
-The stable download above is 2.1. To try the beta, close Lantern and extract the beta ZIP into a separate folder. Both versions use the same local index. The beta adds the following controls.
+## Folders and indexing
 
 - **Settings → Automatic indexing** is the default. Opening a folder checks for changes, and new files trigger updates.
 - **Settings → Manual indexing** searches the saved index. Click **Refresh** or press **F5** to index a new folder or update an existing one. Until then, new files may be missing and deleted files may still appear.
 - **Folder tree** lets you expand branches with the arrows and select a folder by clicking its name. Use **Parent** to move above the current folder.
 - **Include subfolders** applies to browsing, indexing and search under the selected folder. In manual mode use **F5** to index the whole selection. Large trees can take time. Lantern skips directory links and junctions. Hover over a result to see its full path.
 
-Lantern remembers your last sort order across folders and restarts, along with your indexing mode and the Include subfolders checkbox. Switching back to 2.1 restores automatic indexing.
+Lantern remembers your last sort order across folders and restarts, along with your indexing mode and the Include subfolders checkbox.
 
-**Video playback is experimental.** The beta retries failed videos once without the startup preview. For MP4 files up to 512 MiB with movie-level user data, it can use a temporary local copy that marks that data as unused. The original stays unchanged. If playback still fails, use **Open externally** and include the displayed Windows error code in any bug report.
+Indexing an entire drive can take time and may include private media from many folders. Lantern stores searchable filenames and metadata locally. See [where Lantern stores its data](#where-lantern-stores-its-data).
 
 ## Build from source (optional)
 
@@ -74,17 +75,19 @@ Wait for **Ready**, then try **Metadata**. If the file appears, open it and choo
 
 Lantern follows the selected branch of ComfySwitchNode when the switch is a literal boolean or a linked PrimitiveBoolean. It follows common ComfyUI positive conditioning and linked text inputs and reads Automatic1111 parameters before the negative prompt or settings. Workflow-only files, unusual custom nodes and missing metadata can produce incomplete results. Try **Metadata** if you need to search the raw workflow.
 
-**Upgrading to 2.1?** Keep your existing index. Wait for Ready when opening each folder. When upgrading from Beta 4, Lantern retries empty prompt entries from cached metadata and keeps successful entries.
+**Upgrading to 2.2?** Close Lantern and replace Lantern.exe. You can keep your existing index and preferences.
 
 ## Browsing and shortcuts
 
-In 2.1, the left pane shows the current folder above its subfolders. Hover over the current folder name to see its full path. Double-click a subfolder to open it.
+Hover over the current folder name to see its full path. Expand a branch in the left pane and click a folder to open it.
 
 ### Audio and video
 
 Use the **Volume** slider to adjust audio and video from 0% (muted) to 100%. Lantern starts at 80% and remembers your setting across files and sessions.
 
 **In-app video playback is a work in progress.** If the picture freezes, only the audio plays, or the video fails to open, choose **Open externally** to use your default player.
+
+Lantern retries failed videos once. For MP4 files up to 512 MiB, it may use a temporary local copy that hides movie-level user data from the player. The original stays unchanged. If you report a playback problem, include the Windows error code if shown.
 
 Videos start muted while Lantern checks for changing frames, then rewind. If the opening is still or sampling is unavailable, Lantern waits about seven seconds after the file opens. Press Play or Space while loading to queue playback. Press again to cancel.
 
@@ -94,7 +97,7 @@ Click a tile to view the file. **Save workflow JSON** becomes available when Lan
 
 | Control | Action |
 | --- | --- |
-| Double-click a subfolder in 2.1 or select it in 2.2 | Browse that folder |
+| Select a folder in the tree | Browse that folder |
 | F5 | Check for changed files |
 | Left / Right | Previous or next file in the viewer |
 | Space | Play or pause |
@@ -108,7 +111,7 @@ Paste `%LOCALAPPDATA%\LanternNative\` into the File Explorer address bar and pre
 | --- | --- |
 | `Library.db` | The SQLite search index, including folder paths, filenames, metadata and extracted prompts. The indexed text is stored unencrypted. |
 | `Folder.txt` | The last folder you opened. |
-| `Settings.txt` | Sort order, indexing mode and subfolder preference in 2.2 Beta 3. |
+| `Settings.txt` | Sort order, indexing mode and subfolder preference. |
 | `Preview-*.mp4` | Temporary video retry copies in 2.2. These can contain private media and metadata. Lantern attempts to delete them when the viewer closes or changes files. Close Lantern before removing any leftovers. |
 | `Volume.txt` | Your saved playback volume, once you change it and close the viewer. |
 | `Library.db-wal` and `Library.db-shm` | SQLite working files that may appear alongside the database. Leave them with the database. |

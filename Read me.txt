@@ -1,4 +1,4 @@
-LANTERN   /   2.1
+LANTERN   /   2.2 Beta 1
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -33,9 +33,9 @@ Wait for Ready before judging results. No manual index reset is needed.
 Browsing
 
 Use Open folder or paste an absolute path in the location bar and press Enter.
-The left pane shows the current folder above its subfolders. Double-click a subfolder to open it. The app remembers your most recently opened folder.
-Each view searches the current folder only. You may also pass a folder as
-the first argument to Lantern.exe. F5 rescans. Changes in the selected folder
+The left pane shows the current folder above its subfolders. Select a folder in the tree to open it. The app remembers your most recently opened folder.
+Check Include subfolders to search a whole tree. You may also pass a folder as
+the first argument to Lantern.exe. F5 rescans. Settings lets you choose automatic or manual indexing. In manual mode use Refresh or F5 even on the first visit. In automatic mode changes in the selected folder
 trigger a rescan after a short pause. Network drives can miss notifications.
 
 In large folders, changing search mode, media type or sort order may take

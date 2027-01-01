@@ -79,6 +79,23 @@ sealed class Database:IDisposable {
   IntPtr s=Query("select body from prompts where folder=? and name=? and stamp=? and bytes=?",Path.GetDirectoryName(item.Path),item.Name,item.Stamp,item.Size);
   try{return Row(s)?Text(s,0):null;}finally{sqlite3_reset(s);}
  }
+ public static bool CanDescend(DirectoryInfo dir,string home){
+  return (dir.Attributes&FileAttributes.ReparsePoint)==0&&!dir.FullName.Equals(home,StringComparison.OrdinalIgnoreCase);
+ }
+ public static List<string> Folders(string root,bool deep,string home,CancellationToken cancel,out int skipped){
+  skipped=0;var paths=new List<string>{root};
+  if(deep)for(int i=0;i<paths.Count;i++){
+   cancel.ThrowIfCancellationRequested();
+   try{
+    foreach(var child in new DirectoryInfo(paths[i]).EnumerateDirectories()){
+     cancel.ThrowIfCancellationRequested();
+     if(CanDescend(child,home))paths.Add(child.FullName);
+    }
+   }catch(IOException){skipped++;}catch(UnauthorizedAccessException){skipped++;}
+  }
+  return paths;
+ }
+ public void CancelScan(){try{Exec("rollback");}catch(IOException){}}
  public void Scan(string folder,CancellationToken cancel,Action<string> progress){
   var pulse=System.Diagnostics.Stopwatch.StartNew();
   progress("Reading saved index…");
@@ -127,11 +144,18 @@ sealed class Database:IDisposable {
   Exec("commit");
   progress("Ready   ·   "+(seen-read-failed).ToString("N0")+" reused   ·   "+read.ToString("N0")+" indexed"+(failed>0?"   ·   "+failed+" unavailable":""));
  }
- public List<Entry> Find(string folder,string input,int type,int scope,int order,CancellationToken cancel){
-  var args=new List<object>{folder};
+ public List<Entry> Find(string folder,string input,int type,int scope,int order,CancellationToken cancel,List<string> paths=null){
+  var args=new List<object>();
   var exact=new List<Regex>();
-  string sql="select name,stamp,bytes,kind from files where folder=?";
-  if(scope==3&&!String.IsNullOrWhiteSpace(input))sql="select name,stamp,bytes,kind from prompts join files using(folder,name,stamp,bytes) where folder=?";
+  string sql="select name,stamp,bytes,kind,folder from ";
+  sql+=scope==3&&!String.IsNullOrWhiteSpace(input)?"prompts join files using(folder,name,stamp,bytes)":"files";
+  if(paths==null){sql+=" where folder=?";args.Add(folder);}
+  else{
+   Exec("create temp table if not exists selected(folder text primary key) without rowid");
+   Exec("delete from selected");
+   foreach(string path in paths){cancel.ThrowIfCancellationRequested();Exec("insert or ignore into selected values(?)",path);}
+   sql+=" where folder in (select folder from selected)";
+  }
   if(type!=0){sql+=" and kind=?";args.Add(type);}
   foreach(Match m in Regex.Matches(input.ToLowerInvariant(),"\"([^\"]+)\"|[^\\s\"]+")){
    string t=m.Value.Trim('"');if(t.Length==0)continue;
@@ -146,22 +170,22 @@ sealed class Database:IDisposable {
    args.Add(t);
   }
   // SQLite filters substrings first. Only load candidate text for quoted terms.
-  if(exact.Count>0)sql=sql.Replace("bytes,kind from","bytes,kind,"+new[]{"lowername,tags","tags","lowername","body"}[scope]+" from");
+  if(exact.Count>0)sql=sql.Replace("kind,folder from","kind,folder,"+new[]{"lowername,tags","tags","lowername","body"}[scope]+" from");
   sql+=" order by "+new[]{"lowername","lowername desc","stamp desc","stamp"}[order];
   var list=new List<Entry>();IntPtr s=Query(sql,args.ToArray());
   while(Row(s)){
    cancel.ThrowIfCancellationRequested();
    if(exact.Count>0){
-    string first=Text(s,4),second=null;
+    string first=Text(s,5),second=null;
     bool match=true;
     foreach(var term in exact){
      if(term.IsMatch(first))continue;
-     if(scope==0&&term.IsMatch(second??(second=Text(s,5))))continue;
+     if(scope==0&&term.IsMatch(second??(second=Text(s,6))))continue;
      match=false;break;
     }
     if(!match)continue;
    }
-   list.Add(new Entry(folder,Text(s,0),sqlite3_column_int64(s,1),sqlite3_column_int64(s,2),(int)sqlite3_column_int64(s,3)));}
+   list.Add(new Entry(Text(s,4),Text(s,0),sqlite3_column_int64(s,1),sqlite3_column_int64(s,2),(int)sqlite3_column_int64(s,3)));}
   return list;
  }
  public void Dispose(){foreach(IntPtr s in statements.Values)sqlite3_finalize(s);sqlite3_close(db);}

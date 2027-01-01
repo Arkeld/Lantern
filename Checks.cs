@@ -93,6 +93,29 @@ static class Checks {
        db.Find(prompts,"\"cathedral catgirl\"",0,1,0,CancellationToken.None).Count!=1)
      throw new Exception("Whole-word prompt search failed.");
    }
+   // Navigation and playback checks
+   string nested=Path.Combine(prompts,"nested %_");
+   Directory.CreateDirectory(nested);
+   File.Copy(Path.Combine(prompts,"real.png"),Path.Combine(nested,"real.png"));
+   using(var db=new Database(Path.Combine(dir,"test.db"))){
+    int skipped;
+    var paths=Database.Folders(prompts,true,dir,CancellationToken.None,out skipped);
+    if(paths.Count!=2||skipped!=0||Database.Folders(prompts,false,dir,CancellationToken.None,out skipped).Count!=1)throw new Exception("Folder enumeration failed");
+    if(db.Find(prompts,"real",0,2,0,CancellationToken.None,paths).Count!=1)throw new Exception("Unexpected automatic indexing");
+    db.Scan(nested,CancellationToken.None,delegate(string value){});
+    var both=db.Find(prompts,"\"cat\"",1,3,2,CancellationToken.None,paths);
+    if(both.Count!=2||both[0].Path==both[1].Path||!File.Exists(both[0].Path)||!File.Exists(both[1].Path))throw new Exception("Nested prompt paths failed");
+    if(db.Find(prompts,"real",0,2,0,CancellationToken.None).Count!=1||db.Find(prompts,"",0,0,0,CancellationToken.None,paths).Count!=4)throw new Exception("Scope isolation failed");
+    Directory.Delete(nested,true);
+    paths=Database.Folders(prompts,true,dir,CancellationToken.None,out skipped);
+    if(db.Find(prompts,"real",0,2,0,CancellationToken.None,paths).Count!=1)throw new Exception("Deleted subtree still included");
+   }
+   string movie=Path.Combine(dir,"movie.mp4");
+   byte[] boxes={0,0,0,16,109,111,111,118,0,0,0,8,117,100,116,97,0,0,0,9,109,100,97,116,42};
+   File.WriteAllBytes(movie,boxes);
+   string copy=Metadata.PlaybackCopy(movie,dir,CancellationToken.None);
+   byte[] changed=File.ReadAllBytes(copy);
+   if(changed.Length!=boxes.Length||changed[24]!=42||File.ReadAllBytes(movie)[12]!=117||System.Text.Encoding.ASCII.GetString(changed,12,4)!="free")throw new Exception("MP4 compatibility copy failed");
    File.WriteAllText(report,"Passed: prompt isolation, linked text, parameters, workflow fallback, PNG decoding, compressed metadata, workflow extraction, SQLite, search, Unicode, cache reuse, deletion detection and media type checks.");
    return 0;
   }catch(Exception ex){try{File.WriteAllText(report,ex.ToString());}catch{}if(Environment.GetEnvironmentVariable("CI")!="true")MessageBox.Show(ex.ToString(),"Lantern checks");return 1;}

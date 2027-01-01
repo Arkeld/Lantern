@@ -14,8 +14,8 @@ using System.Windows.Threading;
 using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-beta.1")]
 // Position can advance with audio alone. Require two visual changes so that
 // the transition from a blank surface to a single frozen frame cannot pass.
 sealed class VideoStartup {
@@ -63,7 +63,61 @@ sealed class Lantern:Window {
  ComboBox kind=Options("All media","Images","Video","Audio"),scope=Options("All fields","Metadata","Filename","Prompts only"),order=Options("Name A–Z","Name Z–A","Newest first","Oldest first");
  TextBlock status=Label("Choose a folder to begin",Soft,13),count=Label("0 files",Gold,14);
  TextBlock currentFolder=Label("No folder open",Gold,15);
- ListBox dirs=new ListBox{Background=PanelColor,Foreground=Brushes.White,BorderThickness=new Thickness(0)};
+ static readonly string SettingsPath=Path.Combine(Home,"Settings.txt");
+ bool automatic=true,recursive;
+ readonly object scanGate=new object();
+ List<string> scopePaths;
+ TreeView dirs=new TreeView{Background=PanelColor,Foreground=Brushes.White,BorderThickness=new Thickness(0)};
+ CheckBox include=new CheckBox{Content="Include subfolders",Foreground=Brushes.White,Margin=Pad};
+ void SettingsPanel(DockPanel top){
+  try{if(File.Exists(SettingsPath)){
+   var lines=File.ReadAllLines(SettingsPath);
+   automatic=Array.IndexOf(lines,"manual")<0;recursive=Array.IndexOf(lines,"recursive")>=0;
+  }}catch(IOException){}catch(UnauthorizedAccessException){}
+  include.IsChecked=recursive;
+  include.Click+=delegate{recursive=include.IsChecked==true;ApplySettings();};
+  var menu=new ContextMenu();
+  var auto=new MenuItem{Header="Automatic indexing",IsCheckable=true,IsChecked=automatic};
+  var manual=new MenuItem{Header="Manual indexing (Refresh / F5)",IsCheckable=true,IsChecked=!automatic};
+  Action<bool> change=delegate(bool enabled){
+   auto.IsChecked=enabled;manual.IsChecked=!enabled;
+   if(automatic!=enabled){automatic=enabled;ApplySettings();}
+  };
+  auto.Click+=delegate{change(true);};manual.Click+=delegate{change(false);};
+  menu.Items.Add(auto);menu.Items.Add(manual);
+  var button=Add(top,Btn("Settings ▾",delegate{menu.IsOpen=true;}),Dock.Right);
+  menu.PlacementTarget=button;menu.Placement=PlacementMode.Bottom;
+ }
+ void ApplySettings(){
+  string warning=null;
+  try{File.WriteAllLines(SettingsPath,new[]{automatic?"automatic":"manual",recursive?"recursive":"single"});}
+  catch(IOException){warning="Cannot save settings";}catch(UnauthorizedAccessException){warning="Cannot save settings";}
+  if(folder!=null)Open(folder,true);
+  if(warning!=null)status.Text=warning;
+ }
+ TreeViewItem Branch(DirectoryInfo dir){
+  var node=new TreeViewItem{Header=dir.Parent==null?dir.FullName:dir.Name,Tag=dir.FullName,ToolTip=dir.FullName,Foreground=Brushes.White};
+  node.Items.Add("Loading…");
+  node.Expanded+=delegate(object sender,RoutedEventArgs e){
+   if(e.OriginalSource!=node||node.Items.Count!=1||!(node.Items[0] is string))return;
+   Task.Run(delegate{
+    var children=new List<DirectoryInfo>();bool failed=false;
+    try{foreach(var d in dir.EnumerateDirectories())if(Database.CanDescend(d,Home))children.Add(d);}
+    catch(IOException){failed=true;}catch(UnauthorizedAccessException){failed=true;}
+    children.Sort((x,y)=>StringComparer.CurrentCultureIgnoreCase.Compare(x.Name,y.Name));
+    UI(delegate{
+     node.Items.Clear();
+     foreach(var child in children)node.Items.Add(Branch(child));
+     if(failed)node.Items.Add("Folder unavailable");
+    });
+   });
+  };
+  return node;
+ }
+ void TreeRoot(DirectoryInfo dir){
+  dirs.Items.Clear();var root=Branch(dir);dirs.Items.Add(root);root.IsSelected=true;root.IsExpanded=true;
+ }
+ void RefreshNow(){if(folder!=null){TreeRoot(new DirectoryInfo(folder));Scan();}}
  Canvas grid=new Canvas{Background=Ink,ClipToBounds=true};
  ScrollBar scroll=new ScrollBar{Orientation=Orientation.Vertical,Minimum=0,SmallChange=1,Width=16};
  Slider zoom=new Slider{Minimum=120,Maximum=400,Value=220,Width=116,VerticalAlignment=VerticalAlignment.Center,Margin=Pad};
@@ -114,14 +168,14 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.1";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.2 Beta 1";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
   Add(top,Label("  LANTERN  ",Gold,20),Dock.Left);
   Add(top,Btn("Open folder",Pick,true),Dock.Left);
   Add(top,Btn("↑ Parent",delegate{if(folder!=null){var p=Directory.GetParent(folder);if(p!=null)Open(p.FullName);}}),Dock.Left);
-  Add(top,Btn("Refresh",Scan),Dock.Right);
+  SettingsPanel(top);Add(top,Btn("Refresh",RefreshNow),Dock.Right);
   Add(top,location,Dock.Left);location.ToolTip="Enter a local folder path";
   location.KeyDown+=delegate(object o,KeyEventArgs e){if(e.Key==Key.Enter)Open(location.Text.Trim().Trim('"'));};
   var bar=Add(shell,new DockPanel(),Dock.Top);
@@ -133,15 +187,17 @@ sealed class Lantern:Window {
   var bottom=Add(shell,new DockPanel{Background=PanelColor},Dock.Bottom);
   Add(bottom,count,Dock.Left);Add(bottom,tips,Dock.Right);
   Add(bottom,activity,Dock.Right);Add(bottom,activityText,Dock.Right);UpdateActivity();Add(bottom,status,Dock.Left);
-  var side=Add(shell,new DockPanel{Width=195,Background=PanelColor,Margin=new Thickness(0,6,6,6)},Dock.Left);
+  var side=Add(shell,new DockPanel{Width=242,Background=PanelColor,Margin=new Thickness(0,6,6,6)},Dock.Left);
   Add(side,Label("CURRENT FOLDER",Soft,12),Dock.Top);
   currentFolder.FontWeight=FontWeights.SemiBold;currentFolder.TextWrapping=TextWrapping.Wrap;currentFolder.MaxHeight=62;
   Add(side,currentFolder,Dock.Top);
-  Add(side,Label("SUBFOLDERS",Soft,12),Dock.Top);Add(side,dirs,Dock.Left);
-  dirs.MouseDoubleClick+=delegate{if(dirs.SelectedItem!=null)Open(Path.Combine(folder,(string)dirs.SelectedItem));};
-  dirs.KeyDown+=delegate(object o,KeyEventArgs e){if(e.Key==Key.Enter&&dirs.SelectedItem!=null)Open(Path.Combine(folder,(string)dirs.SelectedItem));};
+  Add(side,include,Dock.Top);Add(side,dirs,Dock.Left);
+  dirs.SelectedItemChanged+=delegate{
+   var node=dirs.SelectedItem as TreeViewItem;
+   if(node!=null&&(string)node.Tag!=folder)Open((string)node.Tag,true);
+  };
   Add(shell,scroll,Dock.Right);Add(shell,grid,Dock.Left);
-  debounce=Timer(260,Find);refresh=Timer(1100,delegate{if(working)again=true;else Scan();});renderDelay=Timer(28,Render);
+  debounce=Timer(260,Find);refresh=Timer(1100,delegate{if(!automatic)return;if(working)again=true;else Scan();});renderDelay=Timer(28,Render);
   query.TextChanged+=delegate{Delay(debounce);};
   foreach(var box in new[]{order,kind,scope})box.SelectionChanged+=delegate{Find();};
   grid.SizeChanged+=delegate{Delay(renderDelay);};zoom.ValueChanged+=delegate{Delay(renderDelay);};
@@ -149,7 +205,7 @@ sealed class Lantern:Window {
   grid.MouseWheel+=delegate(object o,MouseWheelEventArgs e){scroll.Value-=Math.Sign(e.Delta)*Math.Max(1,Math.Abs(e.Delta)/120);};
   PreviewKeyDown+=delegate(object o,KeyEventArgs e){
    if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){query.Focus();query.SelectAll();e.Handled=true;}
-   if(e.Key==Key.F5)Scan();
+   if(e.Key==Key.F5)RefreshNow();
    if(e.Key==Key.Escape)query.Clear();
    if(!(Keyboard.FocusedElement is TextBox)){
     if(e.Key==Key.Home)scroll.Value=0;if(e.Key==Key.End)scroll.Value=scroll.Maximum;
@@ -164,58 +220,77 @@ sealed class Lantern:Window {
   using(var dlg=new Forms.FolderBrowserDialog{Description="Choose a media folder",ShowNewFolderButton=false,SelectedPath=folder??""})
    if(dlg.ShowDialog()==Forms.DialogResult.OK)Open(dlg.SelectedPath);
  }
- void Open(string path){
+ void Open(string path,bool keepTree=false){
   try{
    var dir=new DirectoryInfo(path);if(!dir.Exists){status.Text="Folder unavailable";return;}
    if(dir.FullName.TrimEnd(Path.DirectorySeparatorChar).Equals(Home,StringComparison.OrdinalIgnoreCase)){status.Text="Choose a media folder outside the index directory.";return;}
    if(watch!=null){watch.Dispose();watch=null;}
-   refresh.Stop();again=false;folder=dir.FullName;location.Text=folder;
+   refresh.Stop();again=false;folder=dir.Parent==null?dir.FullName:dir.FullName.TrimEnd(Path.DirectorySeparatorChar);location.Text=folder;
    currentFolder.Text=dir.Parent==null?folder:dir.Name;currentFolder.ToolTip=folder;
    try{File.WriteAllText(Last,folder);}catch(IOException){}
    if(searching!=null)searching.Cancel();
-   results.Clear();scroll.Value=0;dirs.ItemsSource=null;Render();Find();Scan();
+   results.Clear();scroll.Value=0;scopePaths=null;if(!keepTree)TreeRoot(dir);Render();Find();Scan(automatic);
+   if(!automatic)return;
    try{
-    watch=new FileSystemWatcher(folder){NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.LastWrite|NotifyFilters.Size};
-    FileSystemEventHandler changed=delegate(object sender,FileSystemEventArgs e){if(e.ChangeType!=WatcherChangeTypes.Changed||Entry.TypeOf(e.FullPath)!=0)UI(delegate{Delay(refresh);});};
+    watch=new FileSystemWatcher(folder){IncludeSubdirectories=recursive,NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.LastWrite|NotifyFilters.Size};
+    FileSystemEventHandler changed=delegate(object sender,FileSystemEventArgs e){if(e.ChangeType!=WatcherChangeTypes.Changed||Entry.TypeOf(e.FullPath)!=0)UI(delegate{if(sender==watch&&automatic)Delay(refresh);});};
     watch.Created+=changed;watch.Changed+=changed;watch.Deleted+=changed;
-    watch.Renamed+=delegate{UI(delegate{Delay(refresh);});};watch.Error+=delegate{UI(delegate{Delay(refresh);});};watch.EnableRaisingEvents=true;
+    watch.Renamed+=delegate(object sender,RenamedEventArgs e){UI(delegate{if(sender==watch&&automatic)Delay(refresh);});};watch.Error+=delegate(object sender,ErrorEventArgs e){UI(delegate{if(sender==watch&&automatic)Delay(refresh);});};watch.EnableRaisingEvents=true;
    }catch(Exception){status.Text="Use F5 to refresh";}
   }catch(Exception ex){Error(ex);}
  }
- void Scan(){
+ void Scan(){Scan(true);}
+ void Scan(bool index){
   if(folder==null)return;
   if(scanning!=null)scanning.Cancel();scanning=new CancellationTokenSource();
-  var token=scanning.Token;string path=folder;working=true;int version=++revision;
-  status.Text="Checking folder…";UpdateActivity();
+  var token=scanning.Token;string path=folder;working=true;int version=++revision;bool deep=recursive;
+  status.Text=index?"Checking folder…":"Loading saved index…";UpdateActivity();
   Task.Run(delegate{
-   string error=null;
+   string error=null;int skipped=0;
    try{
-    var names=new List<string>();
-    foreach(var d in new DirectoryInfo(path).EnumerateDirectories()){token.ThrowIfCancellationRequested();names.Add(d.Name);}
-    names.Sort(StringComparer.CurrentCultureIgnoreCase);
-    UI(delegate{if(version==revision)dirs.ItemsSource=names;});
-    using(var db=new Database(DbPath)){
-     var timer=Stopwatch.StartNew();
-     db.Scan(path,token,delegate(string msg){
-      bool update=timer.ElapsedMilliseconds>1800;
-      if(update)timer.Restart();
-      UI(delegate{if(version==revision){status.Text=msg;if(update&&results.Count==0&&query.Text.Length==0)Find();}});
-     });
+    lock(scanGate){
+     token.ThrowIfCancellationRequested();
+     var paths=Database.Folders(path,deep,Home,token,out skipped);
+     UI(delegate{if(version==revision){scopePaths=deep?paths:null;if(deep)Find();}});
+     if(index)using(var db=new Database(DbPath)){
+      var timer=Stopwatch.StartNew();
+      for(int i=0;i<paths.Count;i++){
+       token.ThrowIfCancellationRequested();
+       string prefix=deep?(i+1)+" / "+paths.Count+" folders   ·   ":"";
+       try{
+        db.Scan(paths[i],token,delegate(string msg){
+         bool update=timer.ElapsedMilliseconds>1800;
+         if(deep&&!update&&i+1<paths.Count)return;
+         if(update)timer.Restart();
+         UI(delegate{if(version==revision){status.Text=prefix+msg;if(update&&results.Count==0&&query.Text.Length==0)Find();}});
+        });
+       }catch(UnauthorizedAccessException){db.CancelScan();skipped++;}
+       catch(IOException ex){if(ex.Message.StartsWith("Index:"))throw;db.CancelScan();skipped++;}
+      }
+     }
     }
    }catch(OperationCanceledException){return;}catch(Exception ex){error=ex.Message;}
-   UI(delegate{if(version!=revision)return;working=false;if(error!=null)status.Text=error;Find();if(again){again=false;Delay(refresh);}});
+   UI(delegate{
+    if(version!=revision)return;
+    working=false;
+    if(error!=null)status.Text=error;
+    else if(skipped>0)status.Text="Skipped "+skipped+" inaccessible folder operations";
+    else if(!automatic)status.Text="Manual indexing   ·   Refresh or F5 to update";
+    else if(deep)status.Text="Ready   ·   "+scopePaths.Count+" folders";
+    Find();if(automatic&&again){again=false;Delay(refresh);}
+   });
   });
  }
  readonly object searchGate=new object();
  void Find(){
   if(folder==null)return;
   if(searching!=null)searching.Cancel();searching=new CancellationTokenSource();var token=searching.Token;
-  string path=folder,q=query.Text;int type=kind.SelectedIndex,field=scope.SelectedIndex,sort=order.SelectedIndex;
+  var paths=scopePaths;string path=folder,q=query.Text;int type=kind.SelectedIndex,field=scope.SelectedIndex,sort=order.SelectedIndex;
   finding=true;UpdateActivity();count.Text="Searching…";
   Task.Run(delegate{
    try{
     List<Entry> found;
-    lock(searchGate){token.ThrowIfCancellationRequested();using(var db=new Database(DbPath))found=db.Find(path,q,type,field,sort,token);}
+    lock(searchGate){token.ThrowIfCancellationRequested();using(var db=new Database(DbPath))found=db.Find(path,q,type,field,sort,token,paths);}
     UI(delegate{if(token.IsCancellationRequested)return;
      bool keep=results.Count>0&&q==lastQuery&&type==lastKind&&field==lastScope&&sort==lastOrder;
      results=found;lastQuery=q;lastKind=type;lastOrder=sort;lastScope=field;
@@ -236,12 +311,12 @@ sealed class Lantern:Window {
   int rows=Math.Max(1,(int)(h/th));scroll.Maximum=Math.Max(0,(results.Count+cols-1)/cols-rows);scroll.ViewportSize=scroll.LargeChange=rows;
   int start=(int)Math.Round(scroll.Value)*cols;
   if(results.Count==0){
-   var text=Label(folder==null?"Open a folder to explore your media.":working?"Checking media…":finding?"Searching…":"No matching files in this folder.",Soft,18);
+   var text=Label(folder==null?"Open a folder to explore your media.":working?"Checking media…":finding?"Searching…":!automatic?"Manual indexing · Refresh or F5 to update":"No matching files in this folder.",Soft,18);
    Canvas.SetTop(text,55);Canvas.SetLeft(text,25);grid.Children.Add(text);return;
   }
   for(int i=start;i<Math.Min(start+cols*(rows+1),results.Count);i++){
    int idx=i;var item=results[idx];var box=new DockPanel{Background=PanelColor};
-   var label=Label(item.Name,Soft,12);Add(box,label,Dock.Bottom);
+   var label=Label(item.Name,Soft,12);label.ToolTip=item.Path;Add(box,label,Dock.Bottom);
    var frame=new Grid();box.Children.Add(frame);
    var placeholder=Label(new[]{"","IMAGE","▶  VIDEO","♫  AUDIO"}[item.Kind],Gold,15);placeholder.HorizontalAlignment=HorizontalAlignment.Center;frame.Children.Add(placeholder);
    var img=new Image{Stretch=Stretch.Uniform};frame.Children.Add(img);
@@ -383,10 +458,44 @@ sealed class Lantern:Window {
    if(opening)return; // Remember Play or Pause while the video is warming up.
    if(playing)media.Play();else media.Pause();
   }
+  string previewPath;
+  CancellationTokenSource copying;
+  static void RemovePreview(string path){
+   if(path==null)return;
+   try{File.Delete(path);}catch(IOException){}catch(UnauthorizedAccessException){}
+  }
+  void Failed(MediaElement player,Exception error,bool retry){
+   if(media!=player)return;
+   string why=error==null?"Unknown Windows media error":String.Format("0x{0:X8}   {1}",error.HResult,error.Message);
+   bool resume=playing;
+   Stop();playButton.IsEnabled=false;seek.IsEnabled=false;
+   var item=items[pos];
+   if(retry||item.Kind!=2){
+    opening=false;playButton.Content="Play";ViewerActivity();
+    var message=Label("Playback failed. Use Open externally.\n"+why,Gold,15);
+    message.TextWrapping=TextWrapping.Wrap;message.ToolTip=why;stage.Children.Add(message);
+    return;
+   }
+   int ticket=version;
+   opening=true;ViewerActivity();playButton.Content="Retrying…";
+   copying=new CancellationTokenSource();var token=copying.Token;
+   Task.Run(delegate{
+    string copy=null;
+    try{copy=Metadata.PlaybackCopy(item.Path,Home,token);}
+    catch(OperationCanceledException){return;}catch(IOException){}catch(UnauthorizedAccessException){}
+    if(token.IsCancellationRequested){RemovePreview(copy);return;}
+    Dispatcher.BeginInvoke(new Action(delegate{
+     if(version!=ticket||token.IsCancellationRequested){RemovePreview(copy);return;}
+     ShowItem(pos,copy??item.Path,resume);
+    }));
+   });
+  }
   void StopPrime(){if(prime!=null){prime.Stop();prime=null;}}
   void Stop(){
    StopPrime();clock.Stop();var old=media;media=null;playing=false;
+   if(copying!=null){copying.Cancel();copying=null;}
    if(old!=null)old.Close();
+   RemovePreview(previewPath);previewPath=null;
    stage.Children.Clear();
   }
   void Ready(MediaElement p){
@@ -405,9 +514,11 @@ sealed class Lantern:Window {
     if(playing)p.Play();
    }));
   }
-  void ShowItem(int index){
+  void ShowItem(int index,string retryPath=null,bool resume=false){
    if(index<0||index>=items.Count)return;
    int key=++version;Stop();pos=index;var file=items[pos];
+   if(retryPath!=null&&retryPath!=file.Path)previewPath=retryPath;
+   playing=resume;
    prev.IsEnabled=pos>0;next.IsEnabled=pos+1<items.Count;
    Title=file.Name+"   ·   "+(pos+1)+" / "+items.Count+"   —   Lantern";
    stats.Text=(file.Size/1048576.0).ToString("0.00")+" MB";workflow=null;save.IsEnabled=false;
@@ -426,13 +537,13 @@ sealed class Lantern:Window {
     });
    }else{
     seek.IsEnabled=false;seek.Value=0;seek.Maximum=1;time.Text="0:00";
-    bool video=file.Kind==2;
+    bool video=file.Kind==2;bool warm=video&&retryPath==null;
     var p=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,
-     Stretch=Stretch.Uniform,Volume=volumePercent/100.0,IsMuted=video,ScrubbingEnabled=video};
+     Stretch=Stretch.Uniform,Volume=volumePercent/100.0,IsMuted=warm,ScrubbingEnabled=warm};
     media=p;rewound=false;playButton.IsEnabled=true;UpdatePlay();
     p.MediaOpened+=delegate{
      if(media!=p||!opening)return;
-     if(!video){Ready(p);return;}
+     if(!warm){Ready(p);return;}
      var elapsed=Stopwatch.StartNew();
      var startup=new VideoStartup();
      prime=Timer(120,delegate{
@@ -450,13 +561,13 @@ sealed class Lantern:Window {
      if(opening){if(prime!=null&&!rewound){rewound=true;p.Pause();p.Position=TimeSpan.Zero;}return;}
      p.Pause();p.Position=TimeSpan.Zero;playing=false;UpdatePlay();
     };
-    p.MediaFailed+=delegate{if(media==p){opening=false;playButton.IsEnabled=false;playButton.Content="Play";ViewerActivity();Stop();stage.Children.Add(Label("Playback unavailable. Use Open externally.",Gold,16));}};
+    p.MediaFailed+=delegate(object sender,ExceptionRoutedEventArgs e){Failed(p,e.ErrorException,retryPath!=null);};
     RoutedEventHandler loaded=null;
     loaded=delegate{
      p.Loaded-=loaded;
      if(media!=p)return;
-     p.Source=new Uri(file.Path,UriKind.Absolute);
-     if(video)p.Play();else p.Pause();
+     p.Source=new Uri(retryPath??file.Path,UriKind.Absolute);
+     if(warm)p.Play();else p.Pause();
     };
     p.Loaded+=loaded;
     stage.Children.Add(p);

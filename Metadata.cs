@@ -63,6 +63,40 @@ static class Metadata {
    if(i-a>=3)sb.AppendLine(Decode(b,a,i-a));a=i+1;
   }
  }
+ // Mark only the movie-level user data as free in a private playback copy.
+ // Keeping every box the same length preserves all track offsets.
+ static long UserData(BinaryReader r,long end,bool movie){
+  var f=r.BaseStream;
+  for(int i=0;i<4096&&end-f.Position>=8;i++){
+   long start=f.Position,size=(uint)Big(r.ReadBytes(4),0);
+   string type=A(r.ReadBytes(4),0,4);
+   if(size==1){if(end-f.Position<8)return -1;size=((long)Big(r.ReadBytes(4),0)<<32)+(uint)Big(r.ReadBytes(4),0);}
+   if(size==0)size=end-start;
+   if(size<f.Position-start||size>end-start)return -1;
+   if(movie&&type=="udta")return start+4;
+   if(!movie&&type=="moov")return UserData(r,start+size,true);
+   f.Position=start+size;
+  }
+  return -1;
+ }
+ public static string PlaybackCopy(string path,string home,System.Threading.CancellationToken token){
+  if(!Path.GetExtension(path).Equals(".mp4",StringComparison.OrdinalIgnoreCase))return null;
+  using(var f=File.OpenRead(path))using(var reader=new BinaryReader(f)){
+   if(f.Length>536870912)return null;
+   long offset=UserData(reader,f.Length,false);
+   if(offset<0)return null;
+   string copy=Path.Combine(home,"Preview-"+Guid.NewGuid().ToString("N")+".mp4");
+   var output=new FileStream(copy,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+   try{
+    using(output){
+     f.Position=0;byte[] block=new byte[131072];int n;
+     while((n=f.Read(block,0,block.Length))>0){token.ThrowIfCancellationRequested();output.Write(block,0,n);}
+     output.Position=offset;output.Write(Encoding.ASCII.GetBytes("free"),0,4);
+    }
+    return copy;
+   }catch{File.Delete(copy);throw;}
+  }
+ }
  static void Mp4(BinaryReader r,long end,int depth,StringBuilder sb){
   Stream f=r.BaseStream;if(depth>7)return;
   for(int j=0;j<4096&&f.Position+8<=end&&sb.Length<Cap;j++){

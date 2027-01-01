@@ -1,4 +1,4 @@
-LANTERN   /   2.2 Beta 1
+LANTERN   /   2.2 Beta 2
 
 The footer shows activity during folder checks and searches, with live counts
 as files are checked and indexed. Preview progress counts completed thumbnail
@@ -41,6 +41,7 @@ trigger a rescan after a short pause. Network drives can miss notifications.
 In large folders, changing search mode, media type or sort order may take
 time even after indexing. Watch the activity indicator at the bottom.
 
+Lantern remembers the last sort order across folders and restarts.
 Type in the search bar. Use spaces to require multiple terms and double quotes
 for whole words or phrases. Unquoted pine matches text anywhere, including alpine and pinecone.
 "pine" matches only the whole word. The search covers filenames and supported metadata. Choose

@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-beta.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-beta.2")]
 // Position can advance with audio alone. Require two visual changes so that
 // the transition from a blank surface to a single frozen frame cannot pass.
 sealed class VideoStartup {
@@ -69,9 +69,21 @@ sealed class Lantern:Window {
  List<string> scopePaths;
  TreeView dirs=new TreeView{Background=PanelColor,Foreground=Brushes.White,BorderThickness=new Thickness(0)};
  CheckBox include=new CheckBox{Content="Include subfolders",Foreground=Brushes.White,Margin=Pad};
+ static readonly string[] SortKeys={"sort=name-asc","sort=name-desc","sort=newest","sort=oldest"};
+ internal static int ReadSort(string[] lines){
+  foreach(string line in lines){
+   int value=Array.IndexOf(SortKeys,line);
+   if(value>=0)return value;
+  }
+  return 0;
+ }
+ internal static void WriteSettings(string path,bool autoIndex,bool deep,int sort){
+  File.WriteAllLines(path,new[]{autoIndex?"automatic":"manual",deep?"recursive":"single",SortKeys[sort]});
+ }
  void SettingsPanel(DockPanel top){
   try{if(File.Exists(SettingsPath)){
    var lines=File.ReadAllLines(SettingsPath);
+   order.SelectedIndex=ReadSort(lines);
    automatic=Array.IndexOf(lines,"manual")<0;recursive=Array.IndexOf(lines,"recursive")>=0;
   }}catch(IOException){}catch(UnauthorizedAccessException){}
   include.IsChecked=recursive;
@@ -88,11 +100,11 @@ sealed class Lantern:Window {
   var button=Add(top,Btn("Settings ▾",delegate{menu.IsOpen=true;}),Dock.Right);
   menu.PlacementTarget=button;menu.Placement=PlacementMode.Bottom;
  }
- void ApplySettings(){
+ void ApplySettings(bool reopen=true){
   string warning=null;
-  try{File.WriteAllLines(SettingsPath,new[]{automatic?"automatic":"manual",recursive?"recursive":"single"});}
+  try{WriteSettings(SettingsPath,automatic,recursive,order.SelectedIndex);}
   catch(IOException){warning="Cannot save settings";}catch(UnauthorizedAccessException){warning="Cannot save settings";}
-  if(folder!=null)Open(folder,true);
+  if(reopen&&folder!=null)Open(folder,true);
   if(warning!=null)status.Text=warning;
  }
  TreeViewItem Branch(DirectoryInfo dir){
@@ -168,7 +180,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.2 Beta 1";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.2 Beta 2";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -199,7 +211,8 @@ sealed class Lantern:Window {
   Add(shell,scroll,Dock.Right);Add(shell,grid,Dock.Left);
   debounce=Timer(260,Find);refresh=Timer(1100,delegate{if(!automatic)return;if(working)again=true;else Scan();});renderDelay=Timer(28,Render);
   query.TextChanged+=delegate{Delay(debounce);};
-  foreach(var box in new[]{order,kind,scope})box.SelectionChanged+=delegate{Find();};
+  order.SelectionChanged+=delegate{if(order.SelectedIndex>=0){ApplySettings(false);Find();}};
+  foreach(var box in new[]{kind,scope})box.SelectionChanged+=delegate{Find();};
   grid.SizeChanged+=delegate{Delay(renderDelay);};zoom.ValueChanged+=delegate{Delay(renderDelay);};
   scroll.ValueChanged+=delegate{Delay(renderDelay);};
   grid.MouseWheel+=delegate(object o,MouseWheelEventArgs e){scroll.Value-=Math.Sign(e.Delta)*Math.Max(1,Math.Abs(e.Delta)/120);};

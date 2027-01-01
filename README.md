@@ -16,7 +16,7 @@ No installer, browser or build tools needed. The Windows executable is unsigned.
 
 [Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.1.0)
 
-## [Download Lantern 2.2 Beta 1 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0-beta.1/Lantern-Windows-x64.zip)
+## [Download Lantern 2.2 Beta 2 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0-beta.2/Lantern-Windows-x64.zip)
 
 The stable download above is 2.1. To try the beta, close Lantern and extract the beta ZIP into a separate folder. Both versions use the same local index. The beta adds the following controls.
 
@@ -25,7 +25,7 @@ The stable download above is 2.1. To try the beta, close Lantern and extract the
 - **Folder tree** lets you expand branches with the arrows and select a folder by clicking its name. Use **Parent** to move above the current folder.
 - **Include subfolders** applies to browsing, indexing and search under the selected folder. In manual mode use **F5** to index the whole selection. Large trees can take time. Lantern skips directory links and junctions. Hover over a result to see its full path.
 
-The beta remembers both indexing mode and the subfolder checkbox. Switching back to 2.1 restores automatic indexing.
+Lantern remembers your last sort order across folders and restarts, along with your indexing mode and the Include subfolders checkbox. Switching back to 2.1 restores automatic indexing.
 
 **Video playback is experimental.** The beta retries failed videos once without the startup preview. For MP4 files up to 512 MiB with movie-level user data, it can use a temporary local copy that marks that data as unused. The original stays unchanged. If playback still fails, use **Open externally** and include the displayed Windows error code in any bug report.
 
@@ -108,7 +108,7 @@ Paste `%LOCALAPPDATA%\LanternNative\` into the File Explorer address bar and pre
 | --- | --- |
 | `Library.db` | The SQLite search index, including folder paths, filenames, metadata and extracted prompts. The indexed text is stored unencrypted. |
 | `Folder.txt` | The last folder you opened. |
-| `Settings.txt` | Indexing mode and subfolder preference in 2.2. |
+| `Settings.txt` | Sort order, indexing mode and subfolder preference in 2.2 Beta 2. |
 | `Preview-*.mp4` | Temporary video retry copies in 2.2. These can contain private media and metadata. Lantern attempts to delete them when the viewer closes or changes files. Close Lantern before removing any leftovers. |
 | `Volume.txt` | Your saved playback volume, once you change it and close the viewer. |
 | `Library.db-wal` and `Library.db-shm` | SQLite working files that may appear alongside the database. Leave them with the database. |

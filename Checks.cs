@@ -17,6 +17,16 @@ static class Checks {
    if(moving.Ready(new byte[]{1},120)||moving.Ready(new byte[]{2},240)||!moving.Ready(new byte[]{3},360))
     throw new Exception("Moving video startup failed.");
    Directory.CreateDirectory(dir);
+   string prefs=Path.Combine(dir,"Settings.txt");
+   if(Lantern.ReadSort(new[]{"manual","recursive"})!=0||Lantern.ReadSort(new[]{"sort=unknown"})!=0)
+    throw new Exception("Sort fallback failed.");
+   for(int sort=0;sort<4;sort++)for(int mask=0;mask<4;mask++){
+    bool autoIndex=(mask&1)!=0,deep=(mask&2)!=0;
+    Lantern.WriteSettings(prefs,autoIndex,deep,sort);
+    var saved=File.ReadAllLines(prefs);
+    if(Lantern.ReadSort(saved)!=sort||saved[0]!=(autoIndex?"automatic":"manual")||saved[1]!=(deep?"recursive":"single"))
+     throw new Exception("Sort preference round trip failed.");
+   }
    string file=Path.Combine(dir,"Moon #1 日本.png");
    File.WriteAllBytes(file,Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAP3pUWHR3b3JrZmxvdwAAeJyrVsrLT0ktVrJSiK5WykwB0obmOgpKJakVJUC2UoxSbbVSbSxQJCczLxusLLYWAJV5D19RwNQZAAAAEElEQVR4nGNgGAWjYBTAAAADEAABPywr7AAAAABJRU5ErkJggg=="));
    string wf=Metadata.Workflow(Metadata.Read(file));

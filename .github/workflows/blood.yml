@@ -52,6 +52,9 @@ jobs:
           if ($LASTEXITCODE -or "$found" -notlike '*pine forest.png*') { throw "Recursive search failed $found" }
           $found = .\LanternBlood.exe $fixture pine --filename --manual
           if ($LASTEXITCODE -or "$found" -notlike '*pinecone.png*') { throw 'Manual search failed' }
+      - name: Launch gallery and verify Windows controls
+        timeout-minutes: 2
+        run: .\smoke.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Lantern-Blood-Windows-x64

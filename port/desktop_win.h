@@ -2,7 +2,9 @@
 #define UNICODE
 #define _UNICODE
 #define COBJMACROS
+#ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0A00
+#endif
 #include <windows.h>
 #include <windowsx.h>
 #include <shlobj.h>
@@ -239,7 +241,7 @@ static LRESULT CALLBACK main_proc(HWND h,UINT m,WPARAM w,LPARAM l){
         SetTextColor((HDC)w,RGB(255,205,149));SetBkColor((HDC)w,RGB(23,29,39));return (LRESULT)bg;
     }
     if(m==WM_DESTROY){quitting=TRUE;PostQuitMessage(0);return 0;}
-    if(m==WM_TIMER&&!preview){KillTimer(h,w);if(!pending)pending=w==1?3:2;return 0;}
+    if(m==WM_TIMER&&!preview){KillTimer(h,w);if(!pending)pending=w==1?3:2;else SetTimer(h,w,300,NULL);return 0;}
     if(m==WM_COMMAND){
         int id=LOWORD(w),code=HIWORD(w);
         if(id==OPEN){
@@ -288,9 +290,9 @@ int32_t lantern_start(void){
     add(STATUS,L"STATIC",L"",SS_LEFT|SS_NOPREFIX);add(GRID,L"LanternGrid",L"",WS_VSCROLL);
     layout(win);ShowWindow(win,SW_SHOW);UpdateWindow(win);return 1;
 }
-void lantern_progress(uint64_t total){
-    wchar_t s[128];swprintf(s,128,L"Scanning   %llu files",(unsigned long long)total);
-    SetWindowText(ctl[STATUS],s);UpdateWindow(ctl[STATUS]);
+void lantern_mode(uint64_t flags){
+    Button_SetCheck(ctl[DEEP],flags&1?BST_CHECKED:BST_UNCHECKED);
+    Button_SetCheck(ctl[MANUAL],flags&2?BST_CHECKED:BST_UNCHECKED);
 }
 uint64_t lantern_event(uint8_t *buf,size_t len,uint64_t *flags){
     scroll_to(ctl[GRID],0);
@@ -300,7 +302,7 @@ uint64_t lantern_event(uint8_t *buf,size_t len,uint64_t *flags){
         if(wait==WAIT_FAILED)break;
         if(n&&wait==WAIT_OBJECT_0){
             if(!FindNextChangeNotification(watcher)){FindCloseChangeNotification(watcher);watcher=INVALID_HANDLE_VALUE;}
-            SetTimer(win,2,1100,NULL);
+            if(!Button_GetCheck(ctl[MANUAL]))SetTimer(win,2,1100,NULL);
         }
         MSG m;
         while(PeekMessage(&m,NULL,0,0,PM_REMOVE)){

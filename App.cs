@@ -15,7 +15,7 @@ using Forms=System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("Lantern")]
 [assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-beta.2")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-beta.3")]
 // Position can advance with audio alone. Require two visual changes so that
 // the transition from a blank surface to a single frozen frame cannot pass.
 sealed class VideoStartup {
@@ -180,7 +180,7 @@ sealed class Lantern:Window {
   }catch(Exception e){Error(e);return 1;}
  }
  public Lantern(){
-  Title="Lantern   /   2.2 Beta 2";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
+  Title="Lantern   /   2.2 Beta 3";Width=1280;Height=840;MinWidth=940;MinHeight=570;Background=Ink;Foreground=Brushes.White;
   WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");FontSize=14;
   var shell=new DockPanel{Margin=new Thickness(10)};Content=shell;
   var top=Add(shell,new DockPanel{Background=PanelColor,Margin=new Thickness(0,0,0,6)},Dock.Top);
@@ -203,6 +203,15 @@ sealed class Lantern:Window {
   Add(side,Label("CURRENT FOLDER",Soft,12),Dock.Top);
   currentFolder.FontWeight=FontWeights.SemiBold;currentFolder.TextWrapping=TextWrapping.Wrap;currentFolder.MaxHeight=62;
   Add(side,currentFolder,Dock.Top);
+  // Keep the folder selection legible across focus changes. Older WPF
+  // templates use ControlBrush for the inactive selection.
+  var activeFolder=ColorOf("#245A86");
+  var inactiveFolder=ColorOf("#424F63");
+  dirs.Resources[SystemColors.HighlightBrushKey]=activeFolder;
+  dirs.Resources[SystemColors.HighlightTextBrushKey]=Brushes.White;
+  dirs.Resources[SystemColors.InactiveSelectionHighlightBrushKey]=inactiveFolder;
+  dirs.Resources[SystemColors.InactiveSelectionHighlightTextBrushKey]=Brushes.White;
+  dirs.Resources[SystemColors.ControlBrushKey]=inactiveFolder;
   Add(side,include,Dock.Top);Add(side,dirs,Dock.Left);
   dirs.SelectedItemChanged+=delegate{
    var node=dirs.SelectedItem as TreeViewItem;

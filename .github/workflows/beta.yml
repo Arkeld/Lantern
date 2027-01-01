@@ -1,4 +1,4 @@
-name: Build Lantern 2.2 Beta 2
+name: Build Lantern 2.2 Beta 3
 on:
   workflow_dispatch:
   push:
@@ -39,8 +39,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v2.2.0-beta.2 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.2 Beta 2" --notes "Download Lantern-Windows-x64.zip and extract it to a new folder. Windows 11 x64, unsigned. Your sort order is now saved across restarts. Settings lets you switch between automatic indexing and manual updates with F5. Expand the folder tree or check Include subfolders. Video failures retry once and show Windows error details if still unavailable. Existing users can keep their index. Double quotes match whole words or exact phrases. Unquoted text matches anywhere within a word. Changing filters or sort order can take time in large folders. In-app video playback may freeze or fail. Choose Open externally if needed."
+          gh release create v2.2.0-beta.3 Lantern-Windows-x64.zip SHA256.txt --target $env:GITHUB_SHA --prerelease --title "Lantern 2.2 Beta 3" --notes "Download Lantern-Windows-x64.zip and extract it to a new folder. Windows 11 x64, unsigned. Selected folders stay readable when focus moves to another control. Your sort order is saved across restarts. Settings lets you switch between automatic indexing and manual updates with F5. Expand the folder tree or check Include subfolders. Video failures retry once and show Windows error details if still unavailable. Existing users can keep their index. Double quotes match whole words or exact phrases. Unquoted text matches anywhere within a word. Changing filters or sort order can take time in large folders. In-app video playback may freeze or fail. Choose Open externally if needed."
           if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
-          gh release download v2.2.0-beta.2 --pattern Lantern-Windows-x64.zip --dir published
+          gh release download v2.2.0-beta.3 --pattern Lantern-Windows-x64.zip --dir published
           if ($LASTEXITCODE -ne 0) { throw 'Release download failed' }
           if ((Get-FileHash published/Lantern-Windows-x64.zip).Hash -ne (Get-FileHash Lantern-Windows-x64.zip).Hash) { throw 'Published ZIP differs from tested ZIP' }

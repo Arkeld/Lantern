@@ -16,7 +16,7 @@ No installer, browser or build tools needed. The Windows executable is unsigned.
 
 [Release notes and SHA-256 checksum](https://github.com/Arkeld/Lantern/releases/tag/v2.1.0)
 
-## [Download Lantern 2.2 Beta 2 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0-beta.2/Lantern-Windows-x64.zip)
+## [Download Lantern 2.2 Beta 3 for Windows (64-bit)](https://github.com/Arkeld/Lantern/releases/download/v2.2.0-beta.3/Lantern-Windows-x64.zip)
 
 The stable download above is 2.1. To try the beta, close Lantern and extract the beta ZIP into a separate folder. Both versions use the same local index. The beta adds the following controls.
 
@@ -108,7 +108,7 @@ Paste `%LOCALAPPDATA%\LanternNative\` into the File Explorer address bar and pre
 | --- | --- |
 | `Library.db` | The SQLite search index, including folder paths, filenames, metadata and extracted prompts. The indexed text is stored unencrypted. |
 | `Folder.txt` | The last folder you opened. |
-| `Settings.txt` | Sort order, indexing mode and subfolder preference in 2.2 Beta 2. |
+| `Settings.txt` | Sort order, indexing mode and subfolder preference in 2.2 Beta 3. |
 | `Preview-*.mp4` | Temporary video retry copies in 2.2. These can contain private media and metadata. Lantern attempts to delete them when the viewer closes or changes files. Close Lantern before removing any leftovers. |
 | `Volume.txt` | Your saved playback volume, once you change it and close the viewer. |
 | `Library.db-wal` and `Library.db-shm` | SQLite working files that may appear alongside the database. Leave them with the database. |
